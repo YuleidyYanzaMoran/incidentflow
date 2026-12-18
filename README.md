@@ -9,7 +9,7 @@ Proyecto integrador: DevOps + Verificación y Validación de Software (8.º nive
 | Yuleidy | DevOps e infraestructura | Scrum Master |
 | Franklin | Backend / aplicación | Developer |
 | Marco | Pruebas y V&V | Developer |
-| [Integrante 4] | [por definir] | Product Owner |
+| Katherine | [por definir] | Product Owner |
 
 ## Estructura
 ```
