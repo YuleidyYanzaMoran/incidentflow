@@ -6,9 +6,9 @@
 ## Roles
 | Rol Scrum | Integrante | Responsabilidad |
 |---|---|---|
-| Product Owner | [Integrante 4] | Prioriza el backlog, define criterios de aceptación, acepta o rechaza incrementos. |
+| Product Owner | Katherine | Prioriza el backlog, define criterios de aceptación, acepta o rechaza incrementos. |
 | Scrum Master | Yuleidy | Facilita las ceremonias, elimina bloqueos, mantiene el tablero y las actas. |
-| Developers | Franklin, Marco, Yuleidy, [Integrante 4] | Construyen el incremento. Auto-organizados. |
+| Developers | Franklin, Marco, Yuleidy, Katherine | Construyen el incremento. Auto-organizados. |
 
 ## Roles técnicos (según el reparto del grupo)
 | Integrante | Área |
@@ -16,7 +16,7 @@
 | Yuleidy | DevOps e infraestructura: arquitectura, ambientes, scripts, Docker, CI/CD, `/health`, monitoreo |
 | Franklin | Aplicación: frontend, backend, base de datos, API REST |
 | Marco | V&V: plan de pruebas, casos, pytest, JMeter, defectos |
-| [Integrante 4] | [por definir] |
+| Katherine | V&V: plan de pruebas, JMeter y defectos |
 
 > Nota: Scrum Master y Product Owner son roles de facilitación, no jerarquía. Todos participan en la defensa.
 
