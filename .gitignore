@@ -1,0 +1,23 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+# Node
+node_modules/
+# Datos locales
+*.sqlite3
+*.db
+# IDE / SO
+.vscode/
+.idea/
+.DS_Store
+# Reportes generados
+reports/
