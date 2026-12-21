@@ -1,0 +1,9 @@
+{
+  "name": "incidentflow-frontend-skeleton",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build": "node -e \"console.log('skeleton: nada que compilar')\"",
+    "start": "node server.js"
+  }
+}

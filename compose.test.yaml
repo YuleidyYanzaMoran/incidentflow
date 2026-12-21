@@ -1,0 +1,5 @@
+# TEST: base de datos efímera (en memoria). Se recrea limpia en cada ejecución.
+services:
+  db:
+    tmpfs:
+      - /var/lib/postgresql/data
