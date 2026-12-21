@@ -1,7 +1,16 @@
-# Secretos y configuración local
+# Secretos y configuración local (solo se versionan los *.example)
 .env
-.env.*
+.env.dev
+.env.test
+.env.prod
 !.env.example
+!.env.*.example
+# Certificados locales (se generan con scripts/setup.sh)
+docker/nginx/certs/*
+!docker/nginx/certs/.gitkeep
+# Reportes generados por scripts y pruebas
+reports/
+TestResults/
 # Python
 __pycache__/
 *.pyc
@@ -10,8 +19,14 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
-# Node
+# .NET
+bin/
+obj/
+*.user
+.vs/
+# Node / Next.js
 node_modules/
+.next/
 # Datos locales
 *.sqlite3
 *.db
@@ -19,5 +34,3 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
-# Reportes generados
-reports/

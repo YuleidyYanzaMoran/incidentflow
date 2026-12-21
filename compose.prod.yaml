@@ -1,0 +1,15 @@
+# PROD / Demostración: datos persistentes y reinicio automático de los servicios.
+services:
+  db:
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/postgresql/data
+  backend:
+    restart: unless-stopped
+  frontend:
+    restart: unless-stopped
+  nginx:
+    restart: unless-stopped
+
+volumes:
+  db_data:

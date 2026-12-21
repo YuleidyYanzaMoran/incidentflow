@@ -1,0 +1,11 @@
+# Esqueleto temporal para probar la infraestructura sin esperar el código real.
+# Se activa con APP_SOURCE=skeleton en el .env del ambiente.
+services:
+  backend:
+    build:
+      context: ./skeleton/backend
+      dockerfile: ../../docker/backend.Dockerfile
+  frontend:
+    build:
+      context: ./skeleton/frontend
+      dockerfile: ../../docker/frontend.Dockerfile
