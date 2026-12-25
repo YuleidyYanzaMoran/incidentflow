@@ -10,7 +10,7 @@ import { api, ErrorApi, mensajeDeError } from '@/lib/api';
 import { useAccion } from '@/lib/consultas';
 import { obtenerDispositivo } from '@/lib/dispositivo';
 import { abrirSesion, useSesion } from '@/lib/sesion';
-import type { SesionIniciada } from '@/modulos/auth/tipos';
+import type { Perfil } from '@/modulos/auth/tipos';
 
 interface Datos {
   correo: string;
@@ -25,7 +25,7 @@ export default function PaginaLogin() {
 
   const entrar = useAccion(
     (datos: Datos) =>
-      api<SesionIniciada>('/auth/login', { metodo: 'POST', publica: true, cuerpo: { ...datos, ...obtenerDispositivo() } }),
+      api<Perfil>('/auth/login', { metodo: 'POST', publica: true, cuerpo: { ...datos, ...obtenerDispositivo() } }),
     { errorEnFormulario: true, alTerminar: abrirSesion },
   );
 

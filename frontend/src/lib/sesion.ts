@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Perfil, SesionIniciada } from '@/modulos/auth/tipos';
+import type { Perfil } from '@/modulos/auth/tipos';
 import { api, ErrorApi } from './api';
 import { clienteConsultas } from './consultas';
 
@@ -14,25 +14,36 @@ export const useSesion = create<EstadoSesion>(() => ({ estado: 'cargando', perfi
 
 export const sesionActual = () => useSesion.getState();
 
-// El token vive solo en memoria: al recargar se obtiene otro con la cookie HttpOnly de refresco.
-let token: string | null = null;
+// Los tokens viajan en cookies HttpOnly: aquí solo se sabe quién entró, nunca se ve un token.
+let renovaciones = 0;
 let renovacion: Promise<void> | null = null;
 
-export const tokenDeAcceso = () => token;
+/** Cambia cada vez que se renueva: indica si la sesión se renovó mientras una petición viajaba. */
+export const numeroRenovacion = () => renovaciones;
+
+type Aviso = { tipo: 'cierre' } | { tipo: 'entrada'; usuario: string };
 
 const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('incidentflow-sesion');
-canal?.addEventListener('message', () => cerrarLocal('La sesión se cerró en otra pestaña.'));
+const avisar = (aviso: Aviso) => canal?.postMessage(aviso);
 
-export function abrirSesion(sesion: SesionIniciada) {
-  // Otra persona pudo entrar en este navegador: no debe ver los datos de la anterior.
-  if (sesionActual().perfil?.id !== sesion.usuario.id) clienteConsultas.clear();
-  token = sesion.token_acceso;
-  useSesion.setState({ estado: 'activa', perfil: sesion.usuario, motivoCierre: null });
+canal?.addEventListener('message', ({ data }: MessageEvent<Aviso>) => {
+  if (data.tipo === 'cierre') cerrarLocal('La sesión se cerró en otra pestaña.');
+  // Las cookies son comunes a todas las pestañas: si entró otra persona, esta también debe cambiar.
+  else if (data.usuario !== sesionActual().perfil?.id) void renovarSesion().catch(() => undefined);
+});
+
+export function abrirSesion(perfil: Perfil) {
+  renovaciones++;
+  if (sesionActual().perfil?.id !== perfil.id) {
+    // Otra persona pudo entrar en este navegador: no debe ver los datos de la anterior.
+    clienteConsultas.clear();
+    avisar({ tipo: 'entrada', usuario: perfil.id });
+  }
+  useSesion.setState({ estado: 'activa', perfil, motivoCierre: null });
 }
 
 function cerrarLocal(motivo: string | null) {
   const estabaActiva = sesionActual().estado === 'activa';
-  token = null;
   clienteConsultas.clear();
   useSesion.setState({ estado: 'anonima', perfil: null, motivoCierre: estabaActiva ? motivo : sesionActual().motivoCierre });
 }
@@ -42,11 +53,11 @@ export async function cerrarSesion() {
     await api('/auth/cierre', { metodo: 'POST', publica: true });
   } finally {
     cerrarLocal(null);
-    canal?.postMessage('cierre');
+    avisar({ tipo: 'cierre' });
   }
 }
 
-/** Obtiene otro token de acceso. Las llamadas simultáneas comparten la misma renovación. */
+/** Pide otras cookies de sesión. Las llamadas simultáneas comparten la misma renovación. */
 export function renovarSesion(): Promise<void> {
   renovacion ??= conCandado(renovar).finally(() => {
     renovacion = null;
@@ -62,7 +73,7 @@ function conCandado(tarea: () => Promise<void>): Promise<void> {
 async function renovar(): Promise<void> {
   for (let intento = 1; ; intento++) {
     try {
-      abrirSesion(await api<SesionIniciada>('/auth/refresco', { metodo: 'POST', publica: true }));
+      abrirSesion(await api<Perfil>('/auth/refresco', { metodo: 'POST', publica: true }));
       return;
     } catch (error) {
       if (!(error instanceof ErrorApi)) throw error;

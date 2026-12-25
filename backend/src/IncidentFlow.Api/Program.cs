@@ -49,12 +49,12 @@ builder.Services.AddOpenApi(opciones => opciones.AddDocumentTransformer((documen
     documento.Info.Title = "IncidentFlow API";
     documento.Components ??= new OpenApiComponents();
     documento.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-    documento.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    documento.Components.SecuritySchemes["Cookie"] = new OpenApiSecurityScheme
     {
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
-        BearerFormat = "JWT",
-        Description = "Token de acceso que devuelve /api/auth/login.",
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Cookie,
+        Name = CookiesSesion.Acceso,
+        Description = "Cookie que entrega /api/auth/login. El navegador la envía sola.",
     };
     return Task.CompletedTask;
 }));
@@ -65,6 +65,7 @@ app.UseForwardedHeaders();
 app.UseMiddleware<RegistroPeticiones>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseMiddleware<ProteccionOrigen>();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -81,7 +81,8 @@ Hay dos bases en el mismo servidor PostgreSQL. **Ningún objeto se crea en `publ
 
 - **Permisos:** cada rol tiene una plantilla de lectura, escritura, actualización y eliminación por módulo. A un usuario concreto solo se le pueden *quitar* permisos de esa plantilla. Se consultan en el servidor, no se leen del token.
 - **Roles iniciales:** superadministrador, administrador, técnico y usuario. El administrador gestiona técnicos y usuarios; el usuario solo ve sus propias incidencias.
-- **Sesiones:** token de acceso de 15 minutos más un token de refresco rotatorio en una cookie `HttpOnly`. Cerrar una sesión invalida su token de acceso.
+- **Sesiones:** un JWT de acceso de 15 minutos y un token de refresco rotatorio. Ambos viajan solo en cookies `HttpOnly`, `Secure` y `SameSite=Strict`; la API no acepta la cabecera `Authorization`. Cerrar una sesión invalida su token de acceso.
+- **CSRF:** como el navegador envía las cookies por su cuenta, `ProteccionOrigen` rechaza las peticiones que modifican datos si vienen de otro origen.
 - **Contraseñas:** Argon2id (`NSec.Cryptography`). La contraseña inicial es aleatoria, también la del superadministrador; llega solo por correo y hay que cambiarla al entrar.
 - **Bloqueo progresivo:** por correo y por IP, con límites y tiempos editables en `/api/configuracion/parametros`.
 
@@ -104,7 +105,7 @@ Next.js con App Router en `frontend/src/`. Las pantallas se dibujan en el navega
 | `lib/` | Cliente de la API, sesión, avisos y formatos |
 | `estilos/` | Tema claro y oscuro, con variables CSS |
 
-- **Sesión:** el token de acceso vive solo en memoria. Al recargar se obtiene otro con la cookie `HttpOnly` de refresco, así que un script inyectado no encuentra ningún token guardado. Las pestañas renuevan por turnos, porque el token de refresco es de un solo uso.
+- **Sesión:** JavaScript nunca ve los tokens, que van en cookies `HttpOnly`, así que un script inyectado no puede copiarlos. Al abrir la página o vencer el JWT se renueva la sesión con la cookie de refresco. Las pestañas renuevan por turnos, porque el token de refresco es de un solo uso.
 - **Permisos:** la interfaz oculta lo que el usuario no puede hacer, pero quien autoriza siempre es el backend.
 - **Menú:** el nombre, el orden y el estado de los módulos vienen del perfil, por lo que reflejan lo que se cambia en Configuración.
 - **Filtros de incidencias:** viven en la URL, para conservarlos al volver del detalle y poder compartirlos.

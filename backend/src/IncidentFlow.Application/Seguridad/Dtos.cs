@@ -35,6 +35,6 @@ public sealed record PerfilDto(
 public sealed record SesionDto(
     Guid Id, string? Dispositivo, string? Ip, string? AgenteUsuario, DateTime Inicio, DateTime UltimoUso, bool EsActual);
 
-/// <summary>Tokens recién emitidos. El de refresco viaja en una cookie, no en el cuerpo de la respuesta.</summary>
+/// <summary>Tokens recién emitidos. Viajan en cookies, no en el cuerpo de la respuesta.</summary>
 public sealed record TokensEmitidos(
     string TokenAcceso, DateTime TokenAccesoExpira, string TokenRefresco, DateTime TokenRefrescoExpira, PerfilDto Usuario);

@@ -12,12 +12,6 @@ export interface Perfil {
   modulos: { codigo: string; nombre: string; posicion: number }[];
 }
 
-export interface SesionIniciada {
-  token_acceso: string;
-  expira: string;
-  usuario: Perfil;
-}
-
 export interface SesionAbierta {
   id: string;
   dispositivo: string | null;

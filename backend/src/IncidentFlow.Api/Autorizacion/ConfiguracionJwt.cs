@@ -26,13 +26,23 @@ public static class ConfiguracionJwt
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = Reclamos.Usuario,
                 };
-                opciones.Events = new JwtBearerEvents { OnTokenValidated = ValidarSesionAsync };
+                opciones.Events = new JwtBearerEvents { OnMessageReceived = LeerCookie, OnTokenValidated = ValidarSesionAsync };
             });
 
         // Todo exige autenticación salvo lo marcado con [AllowAnonymous].
         servicios.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         return servicios;
+    }
+
+    /// <summary>El token solo se acepta en su cookie; la cabecera Authorization se ignora.</summary>
+    private static Task LeerCookie(MessageReceivedContext contexto)
+    {
+        if (contexto.Request.Cookies[CookiesSesion.Acceso] is { Length: > 0 } token)
+            contexto.Token = token;
+        else
+            contexto.NoResult();
+        return Task.CompletedTask;
     }
 
     /// <summary>Un token vigente deja de servir si su sesión se cerró o el usuario perdió el acceso.</summary>

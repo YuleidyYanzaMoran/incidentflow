@@ -1,4 +1,4 @@
-import { renovarSesion, sesionActual, tokenDeAcceso, recargarPerfil } from './sesion';
+import { numeroRenovacion, recargarPerfil, renovarSesion, sesionActual } from './sesion';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? '/api';
 
@@ -24,17 +24,17 @@ interface Opciones {
   cuerpo?: unknown;
   consulta?: Record<string, Valor>;
   senal?: AbortSignal;
-  /** Petición que no lleva token ni intenta renovar la sesión. */
+  /** Petición que no necesita sesión: un 401 se devuelve tal cual, sin intentar renovarla. */
   publica?: boolean;
 }
 
 export async function api<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
-  const token = tokenDeAcceso();
+  const renovacion = numeroRenovacion();
   let respuesta = await enviar(ruta, opciones);
 
   if (respuesta.status === 401 && !opciones.publica) {
     // Otra petición pudo renovar mientras esta viajaba: en ese caso basta con repetirla.
-    if (tokenDeAcceso() === token) await renovarSesion();
+    if (numeroRenovacion() === renovacion) await renovarSesion();
     if (sesionActual().estado === 'activa') respuesta = await enviar(ruta, opciones);
   }
 
@@ -46,14 +46,12 @@ export async function api<T>(ruta: string, opciones: Opciones = {}): Promise<T> 
   throw error;
 }
 
-async function enviar(ruta: string, { metodo = 'GET', cuerpo, consulta, senal, publica }: Opciones): Promise<Response> {
+async function enviar(ruta: string, { metodo = 'GET', cuerpo, consulta, senal }: Opciones): Promise<Response> {
   const parametros = new URLSearchParams();
   for (const [nombre, valor] of Object.entries(consulta ?? {})) {
     if (valor !== undefined && valor !== null && valor !== '') parametros.set(nombre, String(valor));
   }
   const cabeceras: Record<string, string> = {};
-  const token = tokenDeAcceso();
-  if (token && !publica) cabeceras.Authorization = `Bearer ${token}`;
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json';
 
   try {
@@ -63,6 +61,7 @@ async function enviar(ruta: string, { metodo = 'GET', cuerpo, consulta, senal, p
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
       signal: senal,
       cache: 'no-store',
+      // El navegador adjunta las cookies de sesión; JavaScript no las ve.
       credentials: 'same-origin',
     });
   } catch (error) {

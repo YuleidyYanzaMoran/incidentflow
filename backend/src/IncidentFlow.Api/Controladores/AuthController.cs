@@ -5,32 +5,27 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace IncidentFlow.Api.Controladores;
 
-/// <summary>Lo que recibe el cliente al entrar. El token de refresco va aparte, en una cookie que JavaScript no puede leer.</summary>
-public sealed record SesionIniciadaDto(string TokenAcceso, DateTime Expira, PerfilDto Usuario);
-
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController(
     ServicioAutenticacion autenticacion, ServicioRecuperacionClave recuperacion, ServicioSesiones sesiones) : ControllerBase
 {
-    private const string CookieRefresco = "incidentflow_refresco";
-
     [AllowAnonymous, HttpPost("registro")]
     public Task<MensajeDto> Registrar(SolicitudRegistro solicitud, CancellationToken ct) => autenticacion.RegistrarAsync(solicitud, ct);
 
     [AllowAnonymous, HttpPost("login")]
-    public async Task<SesionIniciadaDto> Login(SolicitudLogin solicitud, CancellationToken ct) =>
+    public async Task<PerfilDto> Login(SolicitudLogin solicitud, CancellationToken ct) =>
         Entregar(await autenticacion.IniciarSesionAsync(solicitud, ct));
 
     [AllowAnonymous, HttpPost("refresco")]
-    public async Task<SesionIniciadaDto> Refrescar(CancellationToken ct) =>
-        Entregar(await autenticacion.RenovarAsync(Request.Cookies[CookieRefresco], ct));
+    public async Task<PerfilDto> Refrescar(CancellationToken ct) =>
+        Entregar(await autenticacion.RenovarAsync(CookiesSesion.TokenRefresco(Request), ct));
 
     [AllowAnonymous, HttpPost("cierre")]
     public async Task<IActionResult> Cerrar(CancellationToken ct)
     {
-        await autenticacion.CerrarSesionAsync(Request.Cookies[CookieRefresco], ct);
-        Response.Cookies.Delete(CookieRefresco, OpcionesCookie(null));
+        await autenticacion.CerrarSesionAsync(CookiesSesion.TokenRefresco(Request), ct);
+        CookiesSesion.Borrar(Response);
         return NoContent();
     }
 
@@ -65,20 +60,10 @@ public sealed class AuthController(
         return NoContent();
     }
 
-    private SesionIniciadaDto Entregar(TokensEmitidos tokens)
+    /// <summary>Los tokens van en cookies; la respuesta solo lleva el perfil.</summary>
+    private PerfilDto Entregar(TokensEmitidos tokens)
     {
-        Response.Cookies.Append(CookieRefresco, tokens.TokenRefresco, OpcionesCookie(tokens.TokenRefrescoExpira));
-        Response.Headers.CacheControl = "no-store";
-        return new(tokens.TokenAcceso, tokens.TokenAccesoExpira, tokens.Usuario);
+        CookiesSesion.Entregar(Response, tokens);
+        return tokens.Usuario;
     }
-
-    private static CookieOptions OpcionesCookie(DateTime? expira) => new()
-    {
-        HttpOnly = true,
-        Secure = true,
-        SameSite = SameSiteMode.Strict,
-        Path = "/api/auth",
-        Expires = expira,
-        IsEssential = true,
-    };
 }
