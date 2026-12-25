@@ -58,10 +58,10 @@ Cuando exista `frontend/`, cambiar a `APP_SOURCE=app` en cada `.env.*` y en las 
 | `AUDIT_DB_NAME` | Base de auditoría. El backend la crea al arrancar |
 | `RECUPERACION_SECRET` | Protege los códigos de recuperación (32 caracteres o más) |
 | `SUPERADMIN_NOMBRE`, `SUPERADMIN_CORREO` | Primer superadministrador. Solo se usan si no existe ninguno. Su clave se genera al azar, llega a ese correo, caduca en 24 horas y hay que cambiarla al entrar |
-| `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_SEGURIDAD`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE` | Servidor de correo. `SMTP_SEGURIDAD` es `starttls`, `ssl` o `ninguna` |
+| `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_SEGURIDAD`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE` | Servidor de correo. `SMTP_SEGURIDAD` es `starttls` (puerto 587) o `ssl` (puerto 465) |
 
-**Correo en DEV:** nada sale a Internet. Mailpit captura los mensajes y se leen en `http://localhost:8025`.
-**Correo en TEST y PROD:** hay que configurar `SMTP_*`. Sin servidor de correo, nadie recibe su contraseña, tampoco el superadministrador. Si ya arrancó así, configúralo, reinicia y usa la recuperación de contraseña.
+**Correo:** los tres ambientes, también DEV, envían correos reales con las credenciales de `SMTP_*`. Usa direcciones que controles al crear usuarios.
+Sin servidor de correo, nadie recibe su contraseña, tampoco el superadministrador. Si ya arrancó así, configúralo, reinicia y usa la recuperación de contraseña.
 
 **Documentación de la API:** en DEV, `https://localhost:8443/api/docs`.
 
@@ -80,7 +80,7 @@ Cuando exista `frontend/`, cambiar a `APP_SOURCE=app` en cada `.env.*` y en las 
 ## Problemas frecuentes
 | Síntoma | Causa y solución |
 |---|---|
-| `port is already allocated` | Otro programa usa ese puerto. Cambia `HTTPS_PORT`, `HTTP_PORT` o `MAILPIT_PORT` en el `.env.*` |
+| `port is already allocated` | Otro programa usa ese puerto. Cambia `HTTPS_PORT` o `HTTP_PORT` en el `.env.*` |
 | Error al montar `docker/nginx/...` | Docker Desktop no puede leer la carpeta (a veces ocurre dentro de OneDrive). Mover el repositorio a `C:\proyectos\incidentflow` |
 | `pull access denied` o etiqueta no encontrada | Revisar la etiqueta de la imagen en el Dockerfile |
 | El backend no arranca: "No existe un superadministrador y faltan sus datos" | Faltan las variables `SUPERADMIN_*` en el `.env.*` |

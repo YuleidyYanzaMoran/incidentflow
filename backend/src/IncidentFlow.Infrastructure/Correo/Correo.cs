@@ -21,7 +21,7 @@ public sealed class OpcionesSmtp
     public string Host { get; set; } = string.Empty;
     public int Puerto { get; set; } = 587;
 
-    /// <summary>starttls (puerto 587), ssl (puerto 465) o ninguna (solo para el buzón local de DEV).</summary>
+    /// <summary>starttls (puerto 587) o ssl (puerto 465). Siempre cifrado: por aquí viajan claves.</summary>
     public string Seguridad { get; set; } = "starttls";
     public string Usuario { get; set; } = string.Empty;
     public string Clave { get; set; } = string.Empty;
@@ -32,8 +32,7 @@ public sealed class OpcionesSmtp
     {
         "starttls" => SecureSocketOptions.StartTls,
         "ssl" => SecureSocketOptions.SslOnConnect,
-        "ninguna" => SecureSocketOptions.None,
-        _ => throw new InvalidOperationException("Smtp:Seguridad debe ser starttls, ssl o ninguna."),
+        _ => throw new InvalidOperationException("Smtp:Seguridad debe ser starttls o ssl."),
     };
 }
 
