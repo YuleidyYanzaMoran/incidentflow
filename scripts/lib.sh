@@ -5,7 +5,8 @@
 export MSYS_NO_PATHCONV=1
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT_DIR"   # a partir de aquí todas las rutas son relativas a la raíz del repositorio
+cd "$ROOT_DIR" || exit 1   # a partir de aquí todas las rutas son relativas a la raíz del repositorio
+# shellcheck disable=SC2034  # se usa en setup.sh y run.sh, que cargan este archivo
 CERT_DIR="docker/nginx/certs"
 
 info() { printf '[INFO]   %s\n' "$*"; }

@@ -1,0 +1,19 @@
+name: Preparar entorno de IncidentFlow
+description: Genera los .env, el certificado HTTPS y elige la fuente de la aplicación (app o skeleton).
+runs:
+  using: composite
+  steps:
+    - name: Preparar entorno con scripts/setup.sh
+      shell: bash
+      run: bash scripts/setup.sh
+    - name: Seleccionar la fuente de la aplicación
+      shell: bash
+      run: |
+        # Si ya existe código real (.csproj en backend/ y package.json en frontend/) se usa; si no, el esqueleto.
+        if find backend -maxdepth 4 -name '*.csproj' 2>/dev/null | grep -q . && [ -f frontend/package.json ]; then
+          SRC=app
+        else
+          SRC=skeleton
+        fi
+        sed -i "s/^APP_SOURCE=.*/APP_SOURCE=$SRC/" .env.dev .env.test .env.prod
+        echo "::notice title=Fuente de la aplicación::APP_SOURCE=$SRC"
