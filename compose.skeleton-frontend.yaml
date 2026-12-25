@@ -1,0 +1,7 @@
+# Backend real con el frontend del esqueleto, mientras frontend/ no exista.
+# Se activa con APP_SOURCE=backend en el .env del ambiente.
+services:
+  frontend:
+    build:
+      context: ./skeleton/frontend
+      dockerfile: ../../docker/frontend.Dockerfile
