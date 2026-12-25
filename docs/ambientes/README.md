@@ -39,18 +39,39 @@ Abre `https://localhost:8443` (DEV). El navegador avisa que el certificado no es
 - `setup.sh` genera contraseñas y secretos JWT aleatorios; no hay credenciales en el repositorio.
 - En GitHub Actions los secretos se guardan en *Settings → Secrets and variables → Actions*.
 
-## `APP_SOURCE`: esqueleto o código real
-Mientras Franklin no entrega la aplicación, `APP_SOURCE=skeleton` usa `skeleton/` (un backend .NET con `/health` y un frontend mínimo) para probar la infraestructura. Cuando existan `backend/` y `frontend/` reales:
-1. Cambiar `APP_SOURCE=app` en cada `.env.*` (y en las plantillas `*.example`).
-2. Ejecutar `./scripts/run.sh dev`.
+## `APP_SOURCE`: qué código se ejecuta
+
+| Valor | Backend | Frontend |
+|---|---|---|
+| `skeleton` | esqueleto | esqueleto |
+| `backend` (valor de las plantillas) | código real | esqueleto |
+| `app` | código real | código real |
+
+Cuando exista `frontend/`, cambiar a `APP_SOURCE=app` en cada `.env.*` y en las plantillas `*.example`.
+
+## Variables del backend
+
+`setup.sh` no modifica un `.env.*` que ya existe. Si el tuyo es anterior al backend, copia desde la plantilla las variables que falten:
+
+| Variable | Uso |
+|---|---|
+| `AUDIT_DB_NAME` | Base de auditoría. El backend la crea al arrancar |
+| `RECUPERACION_SECRET` | Protege los códigos de recuperación (32 caracteres o más) |
+| `SUPERADMIN_NOMBRE`, `SUPERADMIN_CORREO`, `SUPERADMIN_CLAVE` | Primer superadministrador. Solo se usan si no existe ninguno; hay que cambiar la contraseña al entrar |
+| `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_SEGURIDAD`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE` | Servidor de correo. `SMTP_SEGURIDAD` es `starttls`, `ssl` o `ninguna` |
+
+**Correo en DEV:** nada sale a Internet. Mailpit captura los mensajes y se leen en `http://localhost:8025`.
+**Correo en TEST y PROD:** hay que configurar `SMTP_*`. Sin servidor de correo, los usuarios nuevos no reciben su contraseña.
+
+**Documentación de la API:** en DEV, `https://localhost:8443/api/docs`.
 
 ## Contrato con el backend y el frontend (para Franklin)
 **Backend (.NET 11)**
 - Escucha en el puerto **8080** (`ASPNETCORE_URLS` ya viene definido).
-- Todas las rutas de la API cuelgan de **`/api/...`** y expone **`GET /health`** (200 si el backend y la base de datos responden).
-- Lee la conexión de `ConnectionStrings__Default` (`Configuration["ConnectionStrings:Default"]`).
+- Todas las rutas de la API cuelgan de **`/api/...`** y expone **`GET /health`** (200 si responden el backend y sus dos bases de datos).
+- Lee las conexiones de `ConnectionStrings__Default` y `ConnectionStrings__Auditoria`.
 - Lee JWT de `Jwt__Secret`, `Jwt__Issuer` y `Jwt__Audience`, y el nivel de logs de `Logging__LogLevel__Default`.
-- La carpeta `backend/` debe contener un `.csproj` de API; el Dockerfile publica el primero que no sea de pruebas.
+- `compose.yaml` indica qué proyecto publicar con el argumento `API_PROJECT`.
 
 **Frontend (Next.js)**
 - Debe funcionar con `npm run build` y `npm start`, y escuchar en el puerto **3000**.
@@ -59,8 +80,9 @@ Mientras Franklin no entrega la aplicación, `APP_SOURCE=skeleton` usa `skeleton
 ## Problemas frecuentes
 | Síntoma | Causa y solución |
 |---|---|
-| `port is already allocated` | Otro programa usa ese puerto. Cambia `HTTPS_PORT` en el `.env.*` |
+| `port is already allocated` | Otro programa usa ese puerto. Cambia `HTTPS_PORT`, `HTTP_PORT` o `MAILPIT_PORT` en el `.env.*` |
 | Error al montar `docker/nginx/...` | Docker Desktop no puede leer la carpeta (a veces ocurre dentro de OneDrive). Mover el repositorio a `C:\proyectos\incidentflow` |
 | `pull access denied` o etiqueta no encontrada | Revisar la etiqueta de la imagen en el Dockerfile |
+| El backend no arranca: "No existe un superadministrador y faltan sus datos" | Faltan las variables `SUPERADMIN_*` en el `.env.*` |
 | Nginx devuelve 502 tras reiniciar un servicio | Esperar unos segundos: el resolvedor DNS (`valid=5s`) actualiza la IP |
 | Con Podman, Nginx no resuelve `backend` | Definir `DNS_RESOLVER` en el `.env.*` con la IP del DNS de la red de Podman |

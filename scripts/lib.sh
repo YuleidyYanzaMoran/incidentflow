@@ -57,9 +57,10 @@ load_env() {
 # Ejecuta docker compose con los archivos del ambiente actual.
 compose_run() {
   local files=(-f compose.yaml -f "compose.$ENV_NAME.yaml")
-  if [ "${APP_SOURCE:-skeleton}" = "skeleton" ]; then
-    files+=(-f compose.skeleton.yaml)
-  fi
+  case "${APP_SOURCE:-skeleton}" in
+    skeleton) files+=(-f compose.skeleton.yaml) ;;
+    backend)  files+=(-f compose.skeleton-frontend.yaml) ;;
+  esac
   "${COMPOSE[@]}" --env-file "$ENV_FILE" -p "incidentflow-$ENV_NAME" "${files[@]}" "$@"
 }
 

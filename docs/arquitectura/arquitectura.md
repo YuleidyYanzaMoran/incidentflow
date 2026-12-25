@@ -8,7 +8,8 @@ flowchart LR
     N -->|"/"| F[Frontend<br/>Next.js :3000]
     N -->|"/api"| B[Backend<br/>.NET API REST :8080]
     F -.->|llamadas /api vía Nginx| N
-    B -->|SQL| D[(PostgreSQL :5432<br/>volumen persistente)]
+    B -->|SQL| D[(PostgreSQL :5432<br/>bases operacional y auditoría)]
+    B -.->|SMTP| M[Servidor de correo]
     B --> L[Logs de aplicación]
     B -.->|GET /health| H[Verificación de despliegue]
     subgraph Red interna de contenedores
@@ -36,6 +37,61 @@ flowchart LR
 - **Contenedores:** garantizan portabilidad y reproducibilidad (RNF04): el mismo `compose.yaml` funciona en DEV, TEST y la demostración.
 - **Base de datos en volumen:** los datos sobreviven al reinicio de contenedores, lo que permite demostrar la recuperación ante fallos.
 
+## Backend
+
+Clean Architecture en cuatro proyectos dentro de `backend/src/`. Las dependencias apuntan siempre hacia el dominio.
+
+| Proyecto | Contenido | Depende de |
+|---|---|---|
+| `IncidentFlow.Domain` | Entidades, reglas de negocio y excepciones | — |
+| `IncidentFlow.Application` | Casos de uso, DTO e interfaces | Domain |
+| `IncidentFlow.Infrastructure` | EF Core, seguridad, correo, auditoría y carga inicial | Application |
+| `IncidentFlow.Api` | Controladores, autorización, manejo de errores y arranque | Application, Infrastructure |
+
+### Reglas de negocio
+
+| # | Regla | Dónde se aplica |
+|---|---|---|
+| 1 | No se registra una incidencia sin título | `Incidencia` y un `CHECK` en la base |
+| 2 | La prioridad es baja, media, alta o crítica | `Prioridad` y un `CHECK` |
+| 3 | Una incidencia cerrada no se modifica sin reabrirla | `Incidencia` |
+| 4 | Solo se asigna a un usuario registrado (técnico o administrador activo) | `GestorIncidencias` y clave foránea |
+| 5 | La fecha de resolución no es anterior a la de registro | `Incidencia` y un `CHECK` |
+| 6 | Sin permisos administrativos no se eliminan incidencias | Permiso del módulo e `Incidencia` |
+
+Flujo de estados: `pendiente → en_proceso → resuelta → cerrada`. Reabrir devuelve la incidencia a `en_proceso` y borra su fecha de resolución.
+
+### Bases de datos y esquemas
+
+Hay dos bases en el mismo servidor PostgreSQL. **Ningún objeto se crea en `public`.**
+
+| Base | Esquema | Tablas |
+|---|---|---|
+| Operacional (`DB_NAME`) | `seguridad` | usuarios, roles, módulos, permisos, sesiones, tokens de refresco, recuperaciones e intentos de acceso |
+| | `configuracion` | parámetros del sistema |
+| | `incidencias` | incidencias e historial de cambios |
+| | `sistema` | cola de auditoría, correos enviados y migraciones |
+| Auditoría (`AUDIT_DB_NAME`) | `auditoria` | `cambios` y `eventos`; unos triggers rechazan `UPDATE`, `DELETE` y `TRUNCATE` |
+| | `sistema` | migraciones |
+
+- **Borrado lógico:** nada se elimina físicamente. La fila se marca con `eliminado_en` y `eliminado_por`, y un filtro global la oculta.
+- **Carga inicial:** al arrancar se aplican las migraciones y se insertan los módulos, roles, plantilla de permisos, parámetros y el superadministrador que falten. Nunca sobrescribe lo que se cambió desde el panel.
+
+### Seguridad
+
+- **Permisos:** cada rol tiene una plantilla de lectura, escritura, actualización y eliminación por módulo. A un usuario concreto solo se le pueden *quitar* permisos de esa plantilla. Se consultan en el servidor, no se leen del token.
+- **Roles iniciales:** superadministrador, administrador, técnico y usuario. El administrador gestiona técnicos y usuarios; el usuario solo ve sus propias incidencias.
+- **Sesiones:** token de acceso de 15 minutos más un token de refresco rotatorio en una cookie `HttpOnly`. Cerrar una sesión invalida su token de acceso.
+- **Contraseñas:** Argon2id (`NSec.Cryptography`). La contraseña inicial llega por correo y hay que cambiarla al entrar.
+- **Bloqueo progresivo:** por correo y por IP, con límites y tiempos editables en `/api/configuracion/parametros`.
+
+### Auditoría
+
+- `cambios` guarda los valores anteriores y nuevos de cada registro. Se escribe primero en la base operacional, en la misma transacción que el cambio, y un proceso lo traslada después: si la base de auditoría cae, no se pierde.
+- `eventos` guarda peticiones, accesos y errores. Se escribe en segundo plano y es de mejor esfuerzo: puede perder datos si esa base cae.
+- Todo lo ocurrido en una petición comparte `traza_id`, que también se devuelve en la cabecera `X-Traza-Id`.
+- Las contraseñas, tokens y códigos se reemplazan por `***`.
+
 ## Ambientes
 | Aspecto | DEV | TEST | PROD / Demo |
 |---|---|---|---|
@@ -49,7 +105,7 @@ flowchart LR
 Los archivos `.env.*` reales y las claves privadas de los certificados **nunca** se suben al repositorio; solo `.env.example`.
 
 ## Verificación y monitoreo
-- `GET /health` responde 200 si el backend y la base de datos están operativos.
+- `GET /health` responde 200 si el backend, la base operacional y la de auditoría están operativos.
 - El pipeline y `run.sh` consultan `/health` tras el despliegue.
 - Prueba de fallo controlado: detener el contenedor `backend` o `db`, observar el fallo en `/health` y en los logs, reiniciarlo y comprobar la recuperación.
 
@@ -57,5 +113,5 @@ Los archivos `.env.*` reales y las claves privadas de los certificados **nunca**
 1. **Podman frente a Docker:** el enunciado exige Docker y Docker Compose. Se usan archivos estándar y los scripts detectan el motor disponible; confirmar con el docente que Podman es aceptable.
 2. **Puerto 443 sin privilegios:** Podman sin root no puede publicar puertos menores a 1024 por defecto. Alternativa: publicar `8443:443` en DEV y mantener 443 dentro de Nginx.
 3. **Certificados autofirmados:** JMeter, `curl` y el pipeline deben ignorar la validación del certificado (`curl -k`) en DEV y TEST.
-4. **Argon2id en .NET:** no viene en ASP.NET Identity (usa PBKDF2); requiere un paquete NuGet. Franklin debe confirmar cuál usará.
+4. **Argon2id en .NET:** resuelto con `NSec.Cryptography`.
 5. **.NET 11 es STS:** tiene soporte hasta noviembre de 2028, suficiente para este proyecto. Hay que verificar al construir el Dockerfile que las imágenes `sdk` y `aspnet` de la serie 11.0 estén disponibles en el registro.
