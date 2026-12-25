@@ -51,14 +51,6 @@ public class Usuario : EntidadEliminable
         ClaveTemporalExpira = expira;
     }
 
-    /// <summary>Clave inicial del superusuario: debe cambiarla, pero no caduca para no perder el acceso.</summary>
-    public void AsignarClaveInicial(string hash)
-    {
-        HashContrasena = hash;
-        DebeCambiarClave = true;
-        ClaveTemporalExpira = null;
-    }
-
     public void CambiarClave(string hash)
     {
         HashContrasena = hash;

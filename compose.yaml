@@ -38,7 +38,6 @@ services:
       Recuperacion__Secret: ${RECUPERACION_SECRET}
       SuperAdmin__Nombre: ${SUPERADMIN_NOMBRE}
       SuperAdmin__Correo: ${SUPERADMIN_CORREO}
-      SuperAdmin__Clave: ${SUPERADMIN_CLAVE}
       Smtp__Host: ${SMTP_HOST}
       Smtp__Puerto: ${SMTP_PUERTO:-587}
       Smtp__Seguridad: ${SMTP_SEGURIDAD:-starttls}

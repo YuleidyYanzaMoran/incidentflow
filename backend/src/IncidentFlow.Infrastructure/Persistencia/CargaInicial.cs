@@ -1,7 +1,9 @@
+using IncidentFlow.Application.Configuracion;
 using IncidentFlow.Application.Seguridad;
 using IncidentFlow.Domain.Configuracion;
 using IncidentFlow.Domain.Seguridad;
 using IncidentFlow.Infrastructure.Auditoria;
+using IncidentFlow.Infrastructure.Correo;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -13,7 +15,6 @@ public sealed class OpcionesSuperAdmin
     public const string Seccion = "SuperAdmin";
     public string Nombre { get; set; } = string.Empty;
     public string Correo { get; set; } = string.Empty;
-    public string Clave { get; set; } = string.Empty;
 }
 
 /// <summary>
@@ -21,7 +22,8 @@ public sealed class OpcionesSuperAdmin
 /// lo que falta: nunca sobrescribe ni recupera lo que el superadministrador cambió o eliminó.
 /// </summary>
 internal sealed class CargaInicial(
-    IncidentFlowDbContext db, AuditoriaDbContext auditoria, IHasherClaves hasher, IOptions<OpcionesSuperAdmin> superAdmin, ILogger<CargaInicial> log)
+    IncidentFlowDbContext db, AuditoriaDbContext auditoria, IParametrosSistema parametros, IHasherClaves hasher, IGeneradorSecretos secretos,
+    INotificadorCorreo correo, IOptions<OpcionesSuperAdmin> superAdmin, IOptions<OpcionesSmtp> smtp, TimeProvider reloj, ILogger<CargaInicial> log)
 {
     private const long CandadoCarga = 7_301_202_612;
 
@@ -56,9 +58,10 @@ internal sealed class CargaInicial(
         var roles = await CargarRolesAsync(ct);
         await CargarPlantillaAsync(modulos, roles, ct);
         await CargarParametrosAsync(ct);
-        await CrearSuperAdminAsync(roles[CodigosRol.SuperAdmin], ct);
         await db.SaveChangesAsync(ct);
+        var notificar = await CrearSuperAdminAsync(roles[CodigosRol.SuperAdmin], ct);
         await transaccion.CommitAsync(ct);
+        notificar?.Invoke();
     }
 
     private async Task<Dictionary<string, Modulo>> CargarModulosAsync(CancellationToken ct)
@@ -142,23 +145,44 @@ internal sealed class CargaInicial(
         db.AddRange(definiciones.ExceptBy(existentes, p => p.Clave));
     }
 
-    private async Task CrearSuperAdminAsync(Rol rol, CancellationToken ct)
+    /// <summary>
+    /// Crea el superadministrador si no existe, con una clave aleatoria que solo viaja por correo.
+    /// Devuelve el envío, que debe hacerse una vez confirmada la transacción.
+    /// </summary>
+    private async Task<Action?> CrearSuperAdminAsync(Rol rol, CancellationToken ct)
     {
         if (await db.Usuarios.AnyAsync(u => u.RolId == rol.Id, ct))
-            return;
+            return null;
 
         var datos = superAdmin.Value;
-        if (string.IsNullOrWhiteSpace(datos.Nombre) || string.IsNullOrWhiteSpace(datos.Correo) || string.IsNullOrWhiteSpace(datos.Clave))
+        if (string.IsNullOrWhiteSpace(datos.Nombre) || string.IsNullOrWhiteSpace(datos.Correo))
         {
             throw new InvalidOperationException(
-                "No existe un superadministrador y faltan sus datos: defina SUPERADMIN_NOMBRE, SUPERADMIN_CORREO y SUPERADMIN_CLAVE.");
+                "No existe un superadministrador y faltan sus datos: defina SUPERADMIN_NOMBRE y SUPERADMIN_CORREO.");
         }
 
         var usuario = new Usuario(datos.Nombre, datos.Correo, rol);
         if (await db.Usuarios.AnyAsync(u => u.Correo == usuario.Correo, ct))
             throw new InvalidOperationException("SUPERADMIN_CORREO ya pertenece a un usuario que no es superadministrador.");
-        usuario.AsignarClaveInicial(hasher.Hash(datos.Clave));
+
+        var horas = (await parametros.ObtenerAsync(ct)).ClaveTemporalHoras;
+        var clave = secretos.ClaveTemporal();
+        usuario.AsignarClaveTemporal(hasher.Hash(clave), reloj.GetUtcNow().UtcDateTime.AddHours(horas));
         db.Add(usuario);
-        log.LogInformation("Se creó el superadministrador inicial. Deberá cambiar su contraseña al entrar.");
+        await db.SaveChangesAsync(ct);
+
+        return () =>
+        {
+            correo.ClaveTemporal(usuario, clave, esRestablecimiento: false, horas);
+            if (smtp.Value.Host.Length == 0)
+            {
+                log.LogWarning("Se creó el superadministrador, pero sin SMTP_HOST no recibirá su clave. "
+                    + "Configure el correo, reinicie y use la recuperación de contraseña.");
+            }
+            else
+            {
+                log.LogInformation("Se creó el superadministrador. Su clave temporal se envía a su correo.");
+            }
+        };
     }
 }

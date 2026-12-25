@@ -57,11 +57,11 @@ Cuando exista `frontend/`, cambiar a `APP_SOURCE=app` en cada `.env.*` y en las 
 |---|---|
 | `AUDIT_DB_NAME` | Base de auditoría. El backend la crea al arrancar |
 | `RECUPERACION_SECRET` | Protege los códigos de recuperación (32 caracteres o más) |
-| `SUPERADMIN_NOMBRE`, `SUPERADMIN_CORREO`, `SUPERADMIN_CLAVE` | Primer superadministrador. Solo se usan si no existe ninguno; hay que cambiar la contraseña al entrar |
+| `SUPERADMIN_NOMBRE`, `SUPERADMIN_CORREO` | Primer superadministrador. Solo se usan si no existe ninguno. Su clave se genera al azar, llega a ese correo, caduca en 24 horas y hay que cambiarla al entrar |
 | `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_SEGURIDAD`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE` | Servidor de correo. `SMTP_SEGURIDAD` es `starttls`, `ssl` o `ninguna` |
 
 **Correo en DEV:** nada sale a Internet. Mailpit captura los mensajes y se leen en `http://localhost:8025`.
-**Correo en TEST y PROD:** hay que configurar `SMTP_*`. Sin servidor de correo, los usuarios nuevos no reciben su contraseña.
+**Correo en TEST y PROD:** hay que configurar `SMTP_*`. Sin servidor de correo, nadie recibe su contraseña, tampoco el superadministrador. Si ya arrancó así, configúralo, reinicia y usa la recuperación de contraseña.
 
 **Documentación de la API:** en DEV, `https://localhost:8443/api/docs`.
 

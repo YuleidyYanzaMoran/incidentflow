@@ -82,7 +82,7 @@ Hay dos bases en el mismo servidor PostgreSQL. **Ningún objeto se crea en `publ
 - **Permisos:** cada rol tiene una plantilla de lectura, escritura, actualización y eliminación por módulo. A un usuario concreto solo se le pueden *quitar* permisos de esa plantilla. Se consultan en el servidor, no se leen del token.
 - **Roles iniciales:** superadministrador, administrador, técnico y usuario. El administrador gestiona técnicos y usuarios; el usuario solo ve sus propias incidencias.
 - **Sesiones:** token de acceso de 15 minutos más un token de refresco rotatorio en una cookie `HttpOnly`. Cerrar una sesión invalida su token de acceso.
-- **Contraseñas:** Argon2id (`NSec.Cryptography`). La contraseña inicial llega por correo y hay que cambiarla al entrar.
+- **Contraseñas:** Argon2id (`NSec.Cryptography`). La contraseña inicial es aleatoria, también la del superadministrador; llega solo por correo y hay que cambiarla al entrar.
 - **Bloqueo progresivo:** por correo y por IP, con límites y tiempos editables en `/api/configuracion/parametros`.
 
 ### Auditoría
