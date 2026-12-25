@@ -28,22 +28,22 @@ internal sealed class CargaInicial(
     private const long CandadoCarga = 7_301_202_612;
 
     private sealed record DefinicionModulo(
-        string Codigo, string Nombre, string? Padre, AmbitoModulo Ambito, string Acciones,
+        string Codigo, string Nombre, string Icono, bool EnMenu, string? Padre, AmbitoModulo Ambito, string Acciones,
         string SuperAdmin, string Administrador, string Tecnico, string Usuario);
 
     // Acciones: L (leer), E (crear), A (actualizar), D (eliminar). Los padres van antes que sus hijos.
     private static readonly DefinicionModulo[] Modulos =
     [
-        new(CodigosModulo.Incidencias, "Incidencias", null, AmbitoModulo.General, "LEAD", "LEAD", "LEAD", "LEA", "LEA"),
-        new(CodigosModulo.IncidenciasAsignacion, "Asignación de responsables", CodigosModulo.Incidencias, AmbitoModulo.General, "LA", "LA", "LA", "L", ""),
-        new(CodigosModulo.IncidenciasEstados, "Estados de incidencias", CodigosModulo.Incidencias, AmbitoModulo.General, "LA", "LA", "LA", "LA", "L"),
-        new(CodigosModulo.Panel, "Panel de indicadores", null, AmbitoModulo.General, "L", "L", "L", "L", ""),
-        new(CodigosModulo.Usuarios, "Usuarios", null, AmbitoModulo.Administrativo, "LEAD", "LEAD", "LEAD", "", ""),
-        new(CodigosModulo.Auditoria, "Auditoría", null, AmbitoModulo.Administrativo, "L", "L", "L", "", ""),
-        new(CodigosModulo.Configuracion, "Configuración", null, AmbitoModulo.Superadmin, "L", "L", "", "", ""),
-        new(CodigosModulo.ConfiguracionModulos, "Módulos", CodigosModulo.Configuracion, AmbitoModulo.Superadmin, "LA", "LA", "", "", ""),
-        new(CodigosModulo.ConfiguracionRoles, "Roles y plantillas de permisos", CodigosModulo.Configuracion, AmbitoModulo.Superadmin, "LEAD", "LEAD", "", "", ""),
-        new(CodigosModulo.ConfiguracionParametros, "Parámetros del sistema", CodigosModulo.Configuracion, AmbitoModulo.Superadmin, "LA", "LA", "", "", ""),
+        new(CodigosModulo.Incidencias, "Incidencias", "incidencia", true, null, AmbitoModulo.General, "LEAD", "LEAD", "LEAD", "LEA", "LEA"),
+        new(CodigosModulo.IncidenciasAsignacion, "Asignación de responsables", "responsable", false, CodigosModulo.Incidencias, AmbitoModulo.General, "LA", "LA", "LA", "L", ""),
+        new(CodigosModulo.IncidenciasEstados, "Estados de incidencias", "estados", false, CodigosModulo.Incidencias, AmbitoModulo.General, "LA", "LA", "LA", "LA", "L"),
+        new(CodigosModulo.Panel, "Panel de indicadores", "grafico", true, null, AmbitoModulo.General, "L", "L", "L", "L", ""),
+        new(CodigosModulo.Usuarios, "Usuarios", "usuarios", true, null, AmbitoModulo.Administrativo, "LEAD", "LEAD", "LEAD", "", ""),
+        new(CodigosModulo.Auditoria, "Auditoría", "registro", true, null, AmbitoModulo.Administrativo, "L", "L", "L", "", ""),
+        new(CodigosModulo.Configuracion, "Configuración", "ajustes", true, null, AmbitoModulo.Superadmin, "L", "L", "", "", ""),
+        new(CodigosModulo.ConfiguracionModulos, "Módulos", "modulos", true, CodigosModulo.Configuracion, AmbitoModulo.Superadmin, "LA", "LA", "", "", ""),
+        new(CodigosModulo.ConfiguracionRoles, "Roles y plantillas de permisos", "escudo", true, CodigosModulo.Configuracion, AmbitoModulo.Superadmin, "LEAD", "LEAD", "", "", ""),
+        new(CodigosModulo.ConfiguracionParametros, "Parámetros del sistema", "controles", true, CodigosModulo.Configuracion, AmbitoModulo.Superadmin, "LA", "LA", "", "", ""),
     ];
 
     public async Task EjecutarAsync(CancellationToken ct)
@@ -74,7 +74,8 @@ internal sealed class CargaInicial(
             if (porCodigo.ContainsKey(definicion.Codigo))
                 continue;
             var modulo = new Modulo(
-                definicion.Codigo, definicion.Nombre, (i + 1) * 10, definicion.Ambito, AccionTexto.DeTexto(definicion.Acciones),
+                definicion.Codigo, definicion.Nombre, definicion.Icono, definicion.EnMenu, (i + 1) * 10, definicion.Ambito,
+                AccionTexto.DeTexto(definicion.Acciones),
                 definicion.Padre is null ? null : porCodigo[definicion.Padre].Id);
             db.Add(modulo);
             porCodigo[definicion.Codigo] = modulo;

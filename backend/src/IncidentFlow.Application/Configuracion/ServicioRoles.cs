@@ -10,13 +10,15 @@ using IncidentFlow.Domain.Seguridad;
 namespace IncidentFlow.Application.Configuracion;
 
 public sealed record ModuloDto(
-    Guid Id, string Codigo, string Nombre, Guid? PadreId, int Posicion, bool Activo, string Ambito, PermisoDto AccionesAplicables)
+    Guid Id, string Codigo, string Nombre, string Icono, bool VisibleEnMenu, Guid? PadreId, int Posicion, bool Activo, string Ambito,
+    PermisoDto AccionesAplicables)
 {
     public static ModuloDto Desde(Modulo m) =>
-        new(m.Id, m.Codigo, m.Nombre, m.PadreId, m.Posicion, m.Activo, m.Ambito.ACodigo(), PermisoDto.Desde(m.Codigo, m.AccionesAplicables));
+        new(m.Id, m.Codigo, m.Nombre, m.Icono, m.VisibleEnMenu, m.PadreId, m.Posicion, m.Activo, m.Ambito.ACodigo(),
+            PermisoDto.Desde(m.Codigo, m.AccionesAplicables));
 }
 
-public sealed record DatosModulo(string? Nombre, int Posicion, bool Activo);
+public sealed record DatosModulo(string? Nombre, string? Icono, int Posicion, bool VisibleEnMenu, bool Activo);
 
 public sealed record RolDto(
     Guid Id, string Codigo, string Nombre, int Nivel, bool EsAdministrativo, bool EsSistema, string AlcanceIncidencias)
@@ -39,7 +41,7 @@ public sealed class ServicioRoles(
     {
         var modulo = (await roles.ModulosAsync(ct)).FirstOrDefault(m => m.Id == id)
             ?? throw new NoEncontradoException("El módulo no existe.");
-        modulo.Actualizar(datos.Nombre, datos.Posicion, datos.Activo);
+        modulo.Actualizar(datos.Nombre, datos.Icono, datos.Posicion, datos.VisibleEnMenu, datos.Activo);
         await GuardarAsync(ct);
         return ModuloDto.Desde(modulo);
     }

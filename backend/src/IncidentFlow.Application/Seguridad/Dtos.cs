@@ -25,8 +25,8 @@ public sealed record PermisoDto(string Modulo, bool Lectura, bool Escritura, boo
         (Actualizacion ? Accion.Actualizacion : 0) | (Eliminacion ? Accion.Eliminacion : 0);
 }
 
-/// <summary>Módulo al que el usuario tiene acceso, con el nombre y el orden que muestra el menú.</summary>
-public sealed record ModuloPerfilDto(string Codigo, string Nombre, int Posicion);
+/// <summary>Opción del menú del usuario. <paramref name="Padre"/> es el código del módulo que la agrupa.</summary>
+public sealed record ModuloPerfilDto(string Codigo, string Nombre, string Icono, string? Padre, int Posicion);
 
 public sealed record PerfilDto(
     Guid Id, string Nombre, string Correo, string Rol, string RolNombre, bool EsAdministrativo, bool DebeCambiarClave,

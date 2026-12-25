@@ -1,22 +1,16 @@
 'use client';
 
-import { ChartColumn, KeyRound, LogOut, MonitorSmartphone, ScrollText, Settings, TicketCheck, Users, type LucideIcon } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, MonitorSmartphone, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 import { suave, tema } from '@/estilos/tema';
-import { mostrarMenuMovil, useMenu } from '@/lib/preferencias';
+import { alternarMenu, mostrarMenuMovil, useMenu } from '@/lib/preferencias';
 import { cerrarSesion, useSesion } from '@/lib/sesion';
+import type { ModuloMenu } from '@/modulos/auth/tipos';
 import { Marca } from './Marca';
-
-/** Módulos con pantalla propia. El nombre y el orden los define el superadministrador en Configuración. */
-const PANTALLAS: Record<string, { ruta: string; Icono: LucideIcon }> = {
-  incidencias: { ruta: '/incidencias', Icono: TicketCheck },
-  panel: { ruta: '/panel', Icono: ChartColumn },
-  usuarios: { ruta: '/usuarios', Icono: Users },
-  auditoria: { ruta: '/auditoria', Icono: ScrollText },
-  configuracion: { ruta: '/configuracion', Icono: Settings },
-};
+import { iconoDe, PANTALLAS } from './navegacion';
 
 const Barra = styled.aside<{ $contraido: boolean; $abierto: boolean }>`
   position: fixed;
@@ -96,41 +90,108 @@ const Enlace = styled(Link).withConfig({ shouldForwardProp: (prop) => !prop.star
   ${estiloOpcion}
 `;
 
+const BotonGrupo = styled.button<{ $contraido: boolean }>`
+  ${estiloOpcion}
+  .flecha {
+    margin-left: auto;
+    transition: transform 200ms;
+  }
+  &[aria-expanded='true'] .flecha {
+    transform: rotate(180deg);
+  }
+  &[data-activo='true'] {
+    color: ${tema.color.primario};
+  }
+  @media (min-width: 769px) {
+    .flecha {
+      display: ${(p) => (p.$contraido ? 'none' : 'block')};
+    }
+  }
+`;
+
+const Submenu = styled.div`
+  display: grid;
+  gap: 4px;
+  margin-left: 22px;
+  padding-left: 8px;
+  border-left: 1px solid ${tema.color.borde};
+`;
+
 const BotonMenu = styled.button<{ $contraido: boolean }>`
   ${estiloOpcion}
   color: ${tema.color.peligro};
 `;
 
+interface Opcion {
+  ruta: string;
+  Icono: LucideIcon;
+  texto: string;
+}
+
+const enRuta = (actual: string, destino: string) => actual === destino || actual.startsWith(`${destino}/`);
+
 export function Menu() {
   const ruta = usePathname();
   const { contraido, abiertoEnMovil } = useMenu();
   const modulos = useSesion((s) => s.perfil?.modulos) ?? [];
+  // Lo que el usuario abrió o cerró. Si no tocó un grupo, se abre el de la pantalla actual.
+  const [grupos, setGrupos] = useState<Record<string, boolean>>({});
   const cerrar = () => mostrarMenuMovil(false);
 
-  const opciones = [
-    ...modulos
-      .toSorted((a, b) => a.posicion - b.posicion)
-      .flatMap((m) => (PANTALLAS[m.codigo] ? [{ ...PANTALLAS[m.codigo]!, texto: m.nombre }] : [])),
-  ];
+  const visibles = modulos.filter((m) => PANTALLAS[m.codigo]).toSorted((a, b) => a.posicion - b.posicion);
+  const codigos = new Set(visibles.map((m) => m.codigo));
+  // Si no puede ver el módulo que lo agrupa, la opción aparece suelta.
+  const raices = visibles.filter((m) => !m.padre || !codigos.has(m.padre));
   const personales = [
     { ruta: '/mis-sesiones', Icono: MonitorSmartphone, texto: 'Mis sesiones' },
     { ruta: '/cambiar-clave', Icono: KeyRound, texto: 'Cambiar contraseña' },
   ];
 
-  const enlace = ({ ruta: destino, Icono, texto }: (typeof personales)[number]) => (
+  const enlace = ({ ruta: destino, Icono, texto }: Opcion) => (
     <Enlace
       key={destino}
       href={destino}
       $contraido={contraido}
       title={contraido ? texto : undefined}
       aria-label={texto}
-      aria-current={ruta.startsWith(destino) ? 'page' : undefined}
+      aria-current={enRuta(ruta, destino) ? 'page' : undefined}
       onClick={cerrar}
     >
       <Icono size={18} aria-hidden />
       <span>{texto}</span>
     </Enlace>
   );
+
+  const opcion = (m: ModuloMenu) => enlace({ ruta: PANTALLAS[m.codigo]!, Icono: iconoDe(m.icono), texto: m.nombre });
+
+  function grupo(m: ModuloMenu, hijos: ModuloMenu[]) {
+    const Icono = iconoDe(m.icono);
+    const activo = hijos.some((h) => enRuta(ruta, PANTALLAS[h.codigo]!));
+    const abierto = grupos[m.codigo] ?? activo;
+    // Contraído no hay sitio para el submenú (en móvil el menú siempre se muestra completo).
+    const soloIconos = contraido && !abiertoEnMovil;
+    return (
+      <div key={m.codigo}>
+        <BotonGrupo
+          type="button"
+          $contraido={contraido}
+          title={contraido ? m.nombre : undefined}
+          aria-label={m.nombre}
+          aria-expanded={abierto && !soloIconos}
+          data-activo={activo}
+          onClick={() => {
+            if (soloIconos) alternarMenu();
+            setGrupos({ ...grupos, [m.codigo]: soloIconos || !abierto });
+          }}
+        >
+          <Icono size={18} aria-hidden />
+          <span>{m.nombre}</span>
+          <ChevronDown className="flecha" size={16} aria-hidden />
+        </BotonGrupo>
+        {abierto && !soloIconos && <Submenu>{hijos.map(opcion)}</Submenu>}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -139,7 +200,12 @@ export function Menu() {
         <Link href="/" aria-label="Inicio" onClick={cerrar}>
           <Marca soloIcono={contraido && !abiertoEnMovil} />
         </Link>
-        <nav aria-label="Principal">{opciones.map(enlace)}</nav>
+        <nav aria-label="Principal">
+          {raices.map((m) => {
+            const hijos = visibles.filter((h) => h.padre === m.codigo);
+            return hijos.length > 0 ? grupo(m, hijos) : opcion(m);
+          })}
+        </nav>
         <footer>
           {personales.map(enlace)}
           <BotonMenu

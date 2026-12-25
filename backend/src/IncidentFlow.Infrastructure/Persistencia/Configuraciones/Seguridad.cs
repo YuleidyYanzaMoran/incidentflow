@@ -49,6 +49,7 @@ internal sealed class ModuloConfiguracion : IEntityTypeConfiguration<Modulo>
             t.HasCheckConstraint("ck_modulos_ambito", ConversoresExtensiones.SoloValores<AmbitoModulo>("ambito")));
         b.Property(m => m.Codigo).HasMaxLength(60);
         b.Property(m => m.Nombre).HasMaxLength(100);
+        b.Property(m => m.Icono).HasMaxLength(30);
         b.Property(m => m.Ambito).ComoCodigo();
         b.Property(m => m.AccionesAplicables).HasConversion(new ConversorAcciones()).HasMaxLength(4);
         b.HasIndex(m => m.Codigo).IsUnique().HasFilter(Condiciones.Vigente);

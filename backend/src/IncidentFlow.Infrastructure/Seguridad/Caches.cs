@@ -56,6 +56,7 @@ internal sealed class ServicioPermisos(IncidentFlowDbContext db, CacheVersionada
 
         var modulos = await db.Modulos.AsNoTracking().OrderBy(m => m.Posicion).ToListAsync(ct);
         var activos = modulos.Where(m => m.Activo).Select(m => m.Id).ToHashSet();
+        var codigos = modulos.ToDictionary(m => m.Id, m => m.Codigo);
         var restricciones = usuario.Restricciones.ToDictionary(r => r.ModuloId, r => r.Acciones);
         var plantilla = usuario.Rol.Permisos.ToDictionary(p => p.ModuloId, p => p.Acciones);
 
@@ -72,7 +73,9 @@ internal sealed class ServicioPermisos(IncidentFlowDbContext db, CacheVersionada
             if (acciones == Accion.Ninguna)
                 continue;
             vigentes[modulo.Codigo] = acciones;
-            menu.Add(new ModuloPerfilDto(modulo.Codigo, modulo.Nombre, modulo.Posicion));
+            if (modulo.VisibleEnMenu)
+                menu.Add(new ModuloPerfilDto(
+                    modulo.Codigo, modulo.Nombre, modulo.Icono, modulo.PadreId is { } id ? codigos[id] : null, modulo.Posicion));
         }
         return new PermisosUsuario(usuario.Id, usuario.Rol, usuario.DebeCambiarClave, vigentes, menu);
     }

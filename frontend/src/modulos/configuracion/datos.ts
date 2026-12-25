@@ -6,6 +6,8 @@ export interface Modulo {
   id: string;
   codigo: string;
   nombre: string;
+  icono: string;
+  visible_en_menu: boolean;
   padre_id: string | null;
   posicion: number;
   activo: boolean;

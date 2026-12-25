@@ -16,7 +16,7 @@ partial class IncidentFlowDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225001439_Inicial";
+    public override string LastMigrationId => "20261225014923_MenuDeModulos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -357,6 +357,12 @@ partial class IncidentFlowDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("fecha_creacion");
 
+                b.Property<string>("Icono")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("icono");
+
                 b.Property<string>("Nombre")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -370,6 +376,10 @@ partial class IncidentFlowDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Posicion")
                     .HasColumnType("integer")
                     .HasColumnName("posicion");
+
+                b.Property<bool>("VisibleEnMenu")
+                    .HasColumnType("boolean")
+                    .HasColumnName("visible_en_menu");
 
                 b.HasKey("Id")
                     .HasName("pk_modulos");

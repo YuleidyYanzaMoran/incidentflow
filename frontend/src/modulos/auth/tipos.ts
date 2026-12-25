@@ -1,5 +1,14 @@
 import type { Permiso } from '@/lib/tipos';
 
+export interface ModuloMenu {
+  codigo: string;
+  nombre: string;
+  icono: string;
+  /** Código del módulo que lo agrupa. */
+  padre: string | null;
+  posicion: number;
+}
+
 export interface Perfil {
   id: string;
   nombre: string;
@@ -9,7 +18,8 @@ export interface Perfil {
   es_administrativo: boolean;
   debe_cambiar_clave: boolean;
   permisos: Permiso[];
-  modulos: { codigo: string; nombre: string; posicion: number }[];
+  /** Opciones del menú. */
+  modulos: ModuloMenu[];
 }
 
 export interface SesionAbierta {

@@ -107,7 +107,7 @@ Next.js con App Router en `frontend/src/`. Las pantallas se dibujan en el navega
 
 - **Sesión:** JavaScript nunca ve los tokens, que van en cookies `HttpOnly`, así que un script inyectado no puede copiarlos. Al abrir la página o vencer el JWT se renueva la sesión con la cookie de refresco. Las pestañas renuevan por turnos, porque el token de refresco es de un solo uso.
 - **Permisos:** la interfaz oculta lo que el usuario no puede hacer, pero quien autoriza siempre es el backend.
-- **Menú:** el nombre, el orden y el estado de los módulos vienen del perfil, por lo que reflejan lo que se cambia en Configuración.
+- **Menú:** se arma con los módulos del perfil. El nombre, el icono, el orden, la visibilidad y el estado se cambian en Configuración; un módulo con submódulos visibles se muestra como submenú. Las rutas están en el código (`navegacion.ts`), porque cada una necesita una pantalla programada.
 - **Filtros de incidencias:** viven en la URL, para conservarlos al volver del detalle y poder compartirlos.
 
 ## Ambientes
