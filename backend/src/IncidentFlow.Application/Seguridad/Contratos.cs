@@ -58,7 +58,8 @@ public sealed record PermisosUsuario(
     Guid UsuarioId,
     Rol Rol,
     bool DebeCambiarClave,
-    IReadOnlyDictionary<string, Accion> Modulos)
+    IReadOnlyDictionary<string, Accion> Modulos,
+    IReadOnlyList<ModuloPerfilDto> Menu)
 {
     public bool Tiene(string modulo, Accion accion) =>
         Modulos.TryGetValue(modulo, out var acciones) && acciones.HasFlag(accion);

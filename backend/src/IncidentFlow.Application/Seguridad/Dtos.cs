@@ -25,8 +25,12 @@ public sealed record PermisoDto(string Modulo, bool Lectura, bool Escritura, boo
         (Actualizacion ? Accion.Actualizacion : 0) | (Eliminacion ? Accion.Eliminacion : 0);
 }
 
+/// <summary>Módulo al que el usuario tiene acceso, con el nombre y el orden que muestra el menú.</summary>
+public sealed record ModuloPerfilDto(string Codigo, string Nombre, int Posicion);
+
 public sealed record PerfilDto(
-    Guid Id, string Nombre, string Correo, string Rol, string RolNombre, bool DebeCambiarClave, IReadOnlyList<PermisoDto> Permisos);
+    Guid Id, string Nombre, string Correo, string Rol, string RolNombre, bool EsAdministrativo, bool DebeCambiarClave,
+    IReadOnlyList<PermisoDto> Permisos, IReadOnlyList<ModuloPerfilDto> Modulos);
 
 public sealed record SesionDto(
     Guid Id, string? Dispositivo, string? Ip, string? AgenteUsuario, DateTime Inicio, DateTime UltimoUso, bool EsActual);

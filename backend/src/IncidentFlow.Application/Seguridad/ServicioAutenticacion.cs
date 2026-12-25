@@ -228,7 +228,8 @@ public sealed class ServicioAutenticacion(
     {
         var vigentes = await permisos.ObtenerAsync(usuario.Id, ct);
         return new PerfilDto(
-            usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol.Codigo, usuario.Rol.Nombre, usuario.DebeCambiarClave,
-            [.. (vigentes?.Modulos ?? new Dictionary<string, Accion>()).Select(m => PermisoDto.Desde(m.Key, m.Value))]);
+            usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol.Codigo, usuario.Rol.Nombre, usuario.Rol.EsAdministrativo, usuario.DebeCambiarClave,
+            [.. (vigentes?.Modulos ?? new Dictionary<string, Accion>()).Select(m => PermisoDto.Desde(m.Key, m.Value))],
+            vigentes?.Menu ?? []);
     }
 }

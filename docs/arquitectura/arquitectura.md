@@ -24,7 +24,7 @@ flowchart LR
 | Componente | Tecnología | Responsabilidad | Puerto |
 |---|---|---|---|
 | Proxy | Nginx | Termina HTTPS, enruta tráfico, único servicio expuesto | 443 (externo) |
-| Frontend | Next.js | Interfaz: login, incidencias, filtros, panel | 3000 (interno) |
+| Frontend | Next.js, React y styled-components | Interfaz: acceso, incidencias, panel, usuarios, configuración y auditoría | 3000 (interno) |
 | Backend | ASP.NET Core Web API (.NET 11) | API REST, reglas de negocio, autenticación JWT con hash Argon2id, historial, `/health` | 8080 (interno) |
 | Base de datos | PostgreSQL | Persistencia de usuarios, incidencias e historial; conexión por variables de entorno | 5432 (interno) |
 | Orquestación | Podman / Compose | Levanta y conecta los servicios | — |
@@ -91,6 +91,23 @@ Hay dos bases en el mismo servidor PostgreSQL. **Ningún objeto se crea en `publ
 - `eventos` guarda peticiones, accesos y errores. Se escribe en segundo plano y es de mejor esfuerzo: puede perder datos si esa base cae.
 - Todo lo ocurrido en una petición comparte `traza_id`, que también se devuelve en la cabecera `X-Traza-Id`.
 - Las contraseñas, tokens y códigos se reemplazan por `***`.
+
+## Frontend
+
+Next.js con App Router en `frontend/src/`. Las pantallas se dibujan en el navegador: Next solo entrega la página y todos los datos vienen de `/api`.
+
+| Carpeta | Contenido |
+|---|---|
+| `app/` | Rutas. `(publico)` es el acceso y `(privado)` exige sesión |
+| `modulos/` | Tipos, consultas y componentes de cada área: incidencias, usuarios, configuración, auditoría y acceso |
+| `componentes/` | Piezas compartidas (`ui/`) y estructura de la página (`disposicion/`) |
+| `lib/` | Cliente de la API, sesión, avisos y formatos |
+| `estilos/` | Tema claro y oscuro, con variables CSS |
+
+- **Sesión:** el token de acceso vive solo en memoria. Al recargar se obtiene otro con la cookie `HttpOnly` de refresco, así que un script inyectado no encuentra ningún token guardado. Las pestañas renuevan por turnos, porque el token de refresco es de un solo uso.
+- **Permisos:** la interfaz oculta lo que el usuario no puede hacer, pero quien autoriza siempre es el backend.
+- **Menú:** el nombre, el orden y el estado de los módulos vienen del perfil, por lo que reflejan lo que se cambia en Configuración.
+- **Filtros de incidencias:** viven en la URL, para conservarlos al volver del detalle y poder compartirlos.
 
 ## Ambientes
 | Aspecto | DEV | TEST | PROD / Demo |

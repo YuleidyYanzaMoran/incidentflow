@@ -60,6 +60,7 @@ internal sealed class ServicioPermisos(IncidentFlowDbContext db, CacheVersionada
         var plantilla = usuario.Rol.Permisos.ToDictionary(p => p.ModuloId, p => p.Acciones);
 
         var vigentes = new Dictionary<string, Accion>();
+        var menu = new List<ModuloPerfilDto>();
         foreach (var modulo in modulos)
         {
             // Desactivar un módulo desactiva también sus submódulos.
@@ -68,10 +69,12 @@ internal sealed class ServicioPermisos(IncidentFlowDbContext db, CacheVersionada
             var acciones = PermisoEfectivo.Calcular(
                 plantilla.GetValueOrDefault(modulo.Id),
                 restricciones.TryGetValue(modulo.Id, out var limite) ? limite : null);
-            if (acciones != Accion.Ninguna)
-                vigentes[modulo.Codigo] = acciones;
+            if (acciones == Accion.Ninguna)
+                continue;
+            vigentes[modulo.Codigo] = acciones;
+            menu.Add(new ModuloPerfilDto(modulo.Codigo, modulo.Nombre, modulo.Posicion));
         }
-        return new PermisosUsuario(usuario.Id, usuario.Rol, usuario.DebeCambiarClave, vigentes);
+        return new PermisosUsuario(usuario.Id, usuario.Rol, usuario.DebeCambiarClave, vigentes, menu);
     }
 }
 

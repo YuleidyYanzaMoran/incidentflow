@@ -14,7 +14,7 @@ Los tres ambientes usan los mismos Dockerfile y el mismo `compose.yaml` base. Ca
 | Puerto HTTP (redirige a HTTPS) | 8080 | 9080 | 80 |
 | `ASPNETCORE_ENVIRONMENT` | Development | Testing | Production |
 | Nivel de logs | Debug | Information | Information |
-| Base de datos | Volumen persistente; puerto local 15432 abierto para depuración | Efímera (tmpfs): se recrea limpia cada vez | Volumen persistente; sin puerto expuesto |
+| Base de datos | Volumen persistente; puerto local 15432 para depuración (y el backend en el 18080) | Efímera (tmpfs): se recrea limpia cada vez | Volumen persistente; sin puerto expuesto |
 | Reinicio automático | No | No | Sí (`unless-stopped`) |
 | Nombre del proyecto Compose | `incidentflow-dev` | `incidentflow-test` | `incidentflow-prod` |
 
@@ -44,10 +44,24 @@ Abre `https://localhost:8443` (DEV). El navegador avisa que el certificado no es
 | Valor | Backend | Frontend |
 |---|---|---|
 | `skeleton` | esqueleto | esqueleto |
-| `backend` (valor de las plantillas) | código real | esqueleto |
-| `app` | código real | código real |
+| `backend` | código real | esqueleto |
+| `app` (valor de las plantillas) | código real | código real |
 
-Cuando exista `frontend/`, cambiar a `APP_SOURCE=app` en cada `.env.*` y en las plantillas `*.example`.
+Si tu `.env.*` es anterior al frontend, cambia en él `APP_SOURCE=backend` por `APP_SOURCE=app`.
+
+## Desarrollar el frontend con recarga inmediata
+
+Necesita Node 24. Con DEV en marcha (`./scripts/run.sh dev`):
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:3100
+```
+
+`npm run dev` envía `/api` al backend de DEV, que se publica solo en `127.0.0.1` con el puerto `BACKEND_HOST_PORT` (18080). Si usas otro puerto, indícalo: `BACKEND_DEV_URL=http://127.0.0.1:<puerto> npm run dev`.
+
+Antes de subir cambios: `npm run lint` y `npm run build`.
 
 ## Variables del backend
 
