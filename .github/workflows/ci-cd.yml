@@ -100,6 +100,25 @@ jobs:
       - name: Pruebas unitarias y de integración
         run: bash scripts/test.sh --unit
 
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          shopt -s globstar nullglob
+          archivos=(reports/tests/**/coverage.cobertura.xml)
+          {
+            echo "### Cobertura de líneas (pruebas unitarias)"
+            if [ "${#archivos[@]}" -eq 0 ]; then
+              echo "Todavía no hay reportes de cobertura (no existen proyectos de pruebas)."
+            else
+              echo "| Reporte | Cobertura de líneas |"
+              echo "|---|---|"
+              for f in "${archivos[@]}"; do
+                tasa=$(grep -o 'line-rate="[0-9.]*"' "$f" | head -n 1 | grep -o '[0-9.]*' || echo 0)
+                echo "| $f | $(awk -v t="$tasa" 'BEGIN { printf "%.1f %%", t * 100 }') |"
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Pruebas de humo en contenedores (ambiente TEST)
         run: bash scripts/test.sh --smoke
 
