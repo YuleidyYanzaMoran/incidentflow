@@ -34,3 +34,7 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
+
+# Paquetes de entrega generados
+dist/
+

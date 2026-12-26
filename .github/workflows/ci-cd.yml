@@ -1,0 +1,291 @@
+name: CI/CD IncidentFlow
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  # Etapas 1 a 3: obtener código, instalar dependencias y analizar el código
+  quality:
+    name: "1-3 · Código, dependencias y análisis estático"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código del repositorio
+        uses: actions/checkout@v7
+
+      - name: Análisis estático de los scripts (ShellCheck)
+        run: shellcheck -S warning scripts/*.sh
+
+      - name: Análisis estático de los Dockerfile (Hadolint)
+        run: |
+          for f in docker/backend.Dockerfile docker/frontend.Dockerfile; do
+            echo "::group::Hadolint $f"
+            docker run --rm -i hadolint/hadolint hadolint --failure-threshold error - < "$f"
+            echo "::endgroup::"
+          done
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Instalar .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Instalar dependencias y compilar (.NET)
+        run: |
+          mapfile -t proyectos < <(find backend tests -name '*.csproj' 2>/dev/null | sort)
+          if [ "${#proyectos[@]}" -eq 0 ]; then
+            echo "::notice::Todavía no hay proyectos .NET en backend/ ni en tests/ (se omite)"
+            exit 0
+          fi
+          for p in "${proyectos[@]}"; do
+            echo "::group::$p"
+            dotnet restore "$p"
+            dotnet build "$p" -c Release --no-restore
+            echo "::endgroup::"
+          done
+
+      - name: Estilo de código con dotnet format (informativo)
+        continue-on-error: true
+        run: |
+          mapfile -t proyectos < <(find backend -name '*.csproj' 2>/dev/null | sort)
+          for p in "${proyectos[@]}"; do
+            dotnet format "$p" --verify-no-changes
+          done
+
+      - name: Instalar dependencias y analizar el frontend
+        run: |
+          if [ ! -f frontend/package.json ]; then
+            echo "::notice::Todavía no hay frontend en frontend/ (se omite)"
+            exit 0
+          fi
+          cd frontend
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint --if-present
+
+  # Etapa 4: pruebas automatizadas
+  tests:
+    name: "4 · Pruebas automatizadas"
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código del repositorio
+        uses: actions/checkout@v7
+
+      - name: Instalar .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Preparar el entorno
+        uses: ./.github/actions/prepare-env
+
+      - name: Pruebas unitarias y de integración
+        run: bash scripts/test.sh --unit
+
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          shopt -s globstar nullglob
+          archivos=(reports/tests/**/coverage.cobertura.xml)
+          {
+            echo "### Cobertura de líneas (pruebas unitarias)"
+            if [ "${#archivos[@]}" -eq 0 ]; then
+              echo "Todavía no hay reportes de cobertura (no existen proyectos de pruebas)."
+            else
+              echo "| Reporte | Cobertura de líneas |"
+              echo "|---|---|"
+              for f in "${archivos[@]}"; do
+                tasa=$(grep -o 'line-rate="[0-9.]*"' "$f" | head -n 1 | grep -o '[0-9.]*' || echo 0)
+                echo "| $f | $(awk -v t="$tasa" 'BEGIN { printf "%.1f %%", t * 100 }') |"
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pruebas de humo en contenedores (ambiente TEST)
+        run: bash scripts/test.sh --smoke
+
+      - name: Guardar reportes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-tests
+          path: reports/
+          if-no-files-found: ignore
+
+  # Etapas 5 y 6: construir imágenes y validar Docker Compose
+  build:
+    name: "5-6 · Imágenes Docker y validación de Compose"
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener el código del repositorio
+        uses: actions/checkout@v7
+
+      - name: Preparar el entorno
+        uses: ./.github/actions/prepare-env
+
+      - name: Construir las imágenes Docker
+        run: |
+          . scripts/lib.sh
+          detect_engine
+          load_env prod
+          compose_run build
+          mkdir -p reports
+          docker images | grep -E "REPOSITORY|incidentflow" | tee reports/imagenes.txt
+          { echo "### Imágenes construidas"; echo '```'; cat reports/imagenes.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validar Docker Compose en DEV, TEST y PROD
+        run: |
+          . scripts/lib.sh
+          detect_engine
+          for e in dev test prod; do
+            load_env "$e"
+            compose_run config -q
+            echo "Configuración de Compose válida: $e" | tee -a reports/compose-validacion.txt
+          done
+
+      - name: Guardar reportes de construcción
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-build
+          path: reports/
+          if-no-files-found: ignore
+
+  # Etapas 7 y 8: despliegue controlado en demostración y verificación
+  deploy-demo:
+    name: "7-8 · Despliegue en demostración y verificación"
+    needs: [tests, build]
+    runs-on: ubuntu-latest
+    # Para un despliegue controlado: Settings > Environments > demo > Required reviewers
+    environment:
+      name: demo
+    steps:
+      - name: Obtener el código del repositorio
+        uses: actions/checkout@v7
+
+      - name: Preparar el entorno
+        uses: ./.github/actions/prepare-env
+
+      - name: Desplegar en el ambiente de demostración (PROD)
+        run: bash scripts/run.sh prod
+
+      - name: Verificar el funcionamiento
+        run: |
+          . scripts/lib.sh
+          load_env prod
+          base="https://localhost:${HTTPS_PORT}"
+          for ruta in /health /; do
+            code=$(curl -ks -o /dev/null -w '%{http_code}' --max-time 10 "$base$ruta")
+            echo "GET $ruta -> $code" | tee -a reports/deploy-verificacion.txt
+            [ "$code" = "200" ]
+          done
+          curl -ks "$base/health" | tee -a reports/deploy-verificacion.txt
+
+      - name: Prueba de recuperación ante un fallo controlado
+        run: |
+          . scripts/lib.sh
+          detect_engine
+          load_env prod
+          url="https://localhost:${HTTPS_PORT}/health"
+          {
+            echo "== Fallo controlado: se detiene el backend =="
+            compose_run stop backend
+            sleep 5
+            code=$(curl -ks -o /dev/null -w '%{http_code}' --max-time 10 "$url" || true)
+            echo "Con el backend detenido, /health responde: $code"
+            [ "$code" != "200" ]
+            echo "== Registro de Nginx durante el fallo =="
+            compose_run logs --no-color --tail=5 nginx
+            echo "== Recuperación: se inicia el backend =="
+            compose_run start backend
+            wait_health 120
+            echo "Servicio recuperado: /health responde 200"
+          } 2>&1 | tee reports/recuperacion.txt
+
+      - name: Guardar logs del despliegue
+        if: always()
+        run: |
+          . scripts/lib.sh
+          detect_engine
+          load_env prod
+          mkdir -p reports
+          compose_run ps > reports/deploy-ps.txt 2>&1 || true
+          compose_run logs --no-color --tail=200 > reports/deploy-logs.txt 2>&1 || true
+
+      - name: Guardar reportes del despliegue
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports-deploy
+          path: reports/
+          if-no-files-found: ignore
+
+      - name: Detener el ambiente de demostración
+        if: always()
+        run: bash scripts/run.sh prod --down --clean
+
+  # Etapa 9: reporte de ejecución
+  report:
+    name: "9 · Reporte de ejecución"
+    if: always()
+    needs: [quality, tests, build, deploy-demo]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar los reportes de los demás trabajos
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: reports-*
+          path: reportes
+          merge-multiple: true
+
+      - name: Generar el reporte de ejecución
+        run: |
+          mkdir -p reportes
+          {
+            echo "# Reporte de ejecución del pipeline"
+            echo
+            echo "- Repositorio: ${{ github.repository }}"
+            echo "- Rama: ${{ github.ref_name }}"
+            echo "- Commit: ${{ github.sha }}"
+            echo "- Ejecutado por: ${{ github.actor }}"
+            echo "- Evento: ${{ github.event_name }}"
+            echo "- Fecha (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- Ejecución: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo "| Etapas | Resultado |"
+            echo "|---|---|"
+            echo "| 1-3 Código, dependencias y análisis estático | ${{ needs.quality.result }} |"
+            echo "| 4 Pruebas automatizadas | ${{ needs.tests.result }} |"
+            echo "| 5-6 Imágenes Docker y validación de Compose | ${{ needs.build.result }} |"
+            echo "| 7-8 Despliegue en demostración y verificación | ${{ needs.deploy-demo.result }} |"
+            echo
+            echo "Archivos de evidencia incluidos en este reporte:"
+            find reportes -type f 2>/dev/null | sort | sed 's/^/- /'
+          } > reportes/reporte-ejecucion.md
+          cat reportes/reporte-ejecucion.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el reporte de ejecución
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-ejecucion
+          path: reportes/

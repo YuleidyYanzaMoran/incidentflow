@@ -1,10 +1,14 @@
-# DEV: base de datos con volumen y puerto local para herramientas de depuración.
+# DEV: base de datos con volumen, y puertos locales para depurar y para "npm run dev".
 services:
   db:
     ports:
       - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+
+  backend:
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-18080}:8080"
 
 volumes:
   db_data:
