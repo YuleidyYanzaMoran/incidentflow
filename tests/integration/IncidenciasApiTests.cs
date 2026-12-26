@@ -10,6 +10,7 @@ using IncidentFlow.Infrastructure.Persistencia;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace IncidentFlow.Integration.Tests;
@@ -21,7 +22,7 @@ public class IncidenciasApiTests
     [Fact]
     public async Task RegistrarApi_PersisteIncidenciaYCreacion()
     {
-        using var escenario = new Escenario();
+        await using var escenario = await Escenario.CrearEscenarioAsync();
         var respuesta = await escenario.Api.Registrar(new("Fallo", "Sin red", "alta"), default);
         var creado = Assert.IsType<CreatedAtActionResult>(respuesta.Result);
         var dto = Assert.IsType<IncidenciaDto>(creado.Value);
@@ -36,7 +37,7 @@ public class IncidenciasApiTests
     [Fact]
     public async Task ActualizarApi_ModificaBaseYRegistraHistorial()
     {
-        using var escenario = new Escenario();
+        await using var escenario = await Escenario.CrearEscenarioAsync();
         var id = await escenario.CrearAsync();
         await escenario.Api.Actualizar(id, new("Otro fallo", "Sin red", "media"), default);
         Assert.Equal("Otro fallo", (await escenario.Db.Incidencias.SingleAsync()).Titulo);
@@ -48,7 +49,7 @@ public class IncidenciasApiTests
     [Fact]
     public async Task AsignarApi_RechazaUsuarioNoRegistrado()
     {
-        using var escenario = new Escenario();
+        await using var escenario = await Escenario.CrearEscenarioAsync();
         var id = await escenario.CrearAsync();
         Assert.Equal("RESPONSABLE_INVALIDO", (await Assert.ThrowsAsync<ReglaNegocioException>(() =>
             escenario.Api.Asignar(id, new(Guid.NewGuid()), default))).Codigo);
@@ -58,7 +59,7 @@ public class IncidenciasApiTests
     [Fact]
     public async Task EstadoApi_PersisteResolucionYReapertura()
     {
-        using var escenario = new Escenario();
+        await using var escenario = await Escenario.CrearEscenarioAsync();
         var id = await escenario.CrearAsync();
         await escenario.Api.CambiarEstado(id, new("en_proceso", null), default);
         await escenario.Api.CambiarEstado(id, new("resuelta", new DateTimeOffset(Ahora)), default);
@@ -74,7 +75,7 @@ public class IncidenciasApiTests
     [Fact]
     public async Task EliminarApi_ExigeAdminYAplicaBorradoLogico()
     {
-        using var escenario = new Escenario();
+        await using var escenario = await Escenario.CrearEscenarioAsync();
         var id = await escenario.CrearAsync();
         await Assert.ThrowsAsync<AccesoDenegadoException>(() => escenario.Api.Eliminar(id, default));
         escenario.EsAdmin = true;
@@ -83,21 +84,33 @@ public class IncidenciasApiTests
         Assert.NotNull((await escenario.Db.Incidencias.IgnoreQueryFilters().SingleAsync()).EliminadoEn);
     }
 
-    private sealed class Escenario : IDisposable
+    private sealed class Escenario : IAsyncDisposable
     {
         private readonly Guid _autor = Guid.NewGuid();
         private readonly Rol _rolAdmin = new(CodigosRol.Administrador, "Administrador", 2, true, AlcanceIncidencias.Todas);
         private readonly Rol _rolTecnico = new(CodigosRol.Tecnico, "Técnico", 3, false, AlcanceIncidencias.Todas);
+        private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
-        public Escenario()
+        public static async Task<Escenario> CrearEscenarioAsync()
+        {
+            var escenario = new Escenario();
+            await escenario._postgres.StartAsync();
+            await escenario.InicializarAsync();
+            return escenario;
+        }
+
+        private async Task InicializarAsync()
         {
             Db = new IncidentFlowDbContext(new DbContextOptionsBuilder<IncidentFlowDbContext>()
-                .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+                .UseNpgsql(_postgres.GetConnectionString(), pg =>
+                    pg.MigrationsHistoryTable(Esquemas.TablaMigraciones, Esquemas.Sistema))
+                .UseSnakeCaseNamingConvention().Options);
+            await Db.Database.MigrateAsync();
             var usuario = new Usuario("Marco", "marco@example.org", _rolTecnico) { Id = _autor };
             usuario.CambiarClave("hash-de-prueba");
             Db.Add(_rolTecnico);
             Db.Add(usuario);
-            Db.SaveChanges();
+            await Db.SaveChangesAsync();
 
             var tipo = typeof(IncidentFlowDbContext).Assembly.GetType(
                 "IncidentFlow.Infrastructure.Persistencia.Repositorios.RepositorioIncidencias")!;
@@ -120,9 +133,9 @@ public class IncidenciasApiTests
             Panel = new PanelController(gestor);
         }
 
-        public IncidentFlowDbContext Db { get; }
-        public IncidenciasController Api { get; }
-        public PanelController Panel { get; }
+        public IncidentFlowDbContext Db { get; private set; } = null!;
+        public IncidenciasController Api { get; private set; } = null!;
+        public PanelController Panel { get; private set; } = null!;
         public bool EsAdmin { get; set; }
 
         public async Task<Guid> CrearAsync()
@@ -131,7 +144,11 @@ public class IncidenciasApiTests
             return Assert.IsType<IncidenciaDto>(Assert.IsType<CreatedAtActionResult>(respuesta.Result).Value).Id;
         }
 
-        public void Dispose() => Db.Dispose();
+        public async ValueTask DisposeAsync()
+        {
+            await Db.DisposeAsync();
+            await _postgres.DisposeAsync();
+        }
     }
 
     private sealed class RelojFijo : TimeProvider
