@@ -8,26 +8,30 @@ flowchart LR
     N -->|"/"| F[Frontend<br/>Next.js :3000]
     N -->|"/api"| B[Backend<br/>.NET API REST :8080]
     F -.->|llamadas /api vía Nginx| N
-    B -->|SQL| D[(PostgreSQL :5432<br/>bases operacional y auditoría)]
+    B -->|SQL operacional| D1[(Base operacional<br/>DB_NAME)]
+    B -->|SQL auditoría: solo inserción| D2[(Base de auditoría<br/>AUDIT_DB_NAME)]
     B -.->|SMTP| M[Servidor de correo]
     B --> L[Logs de aplicación]
-    B -.->|GET /health| H[Verificación de despliegue]
+    B -.->|GET /health: ambas bases| H[Verificación del despliegue<br/>run.sh · monitor.sh · pipeline]
     subgraph Red interna de contenedores
       N
       F
       B
-      D
+      subgraph PG["PostgreSQL :5432 · una instancia con volumen persistente"]
+        D1
+        D2
+      end
     end
 ```
 
 ## Componentes
 | Componente | Tecnología | Responsabilidad | Puerto |
 |---|---|---|---|
-| Proxy | Nginx | Termina HTTPS, enruta tráfico, único servicio expuesto | 443 (externo) |
+| Proxy | Nginx | Termina HTTPS, enruta tráfico, único servicio expuesto | 443 interno; publicado: DEV 8443, TEST 9443, PROD 443 |
 | Frontend | Next.js, React y styled-components | Interfaz: acceso, incidencias, panel, usuarios, configuración y auditoría | 3000 (interno) |
 | Backend | ASP.NET Core Web API (.NET 11) | API REST, reglas de negocio, autenticación JWT con hash Argon2id, historial, `/health` | 8080 (interno) |
-| Base de datos | PostgreSQL | Persistencia de usuarios, incidencias e historial; conexión por variables de entorno | 5432 (interno) |
-| Orquestación | Podman / Compose | Levanta y conecta los servicios | — |
+| Base de datos | PostgreSQL 17 | Una instancia con dos bases: la operacional (usuarios, incidencias e historial) y la de auditoría (cambios y eventos, solo inserción). Conexión por variables de entorno | 5432 (interno) |
+| Orquestación | Docker / Docker Compose | Levanta y conecta los servicios | — |
 | CI/CD | GitHub Actions | Analiza, prueba, construye, valida Compose, despliega en demo y verifica | — |
 
 ## Justificación
@@ -119,17 +123,24 @@ Next.js con App Router en `frontend/src/`. Las pantallas se dibujan en el navega
 | Base de datos | Local, con volumen | Efímera, se recrea en cada ejecución | Volumen persistente |
 | Certificado HTTPS | Autofirmado | Autofirmado | Autofirmado (o válido si hay dominio) |
 | Secretos | `.env.dev` local, fuera de Git | Secretos de GitHub Actions | `.env.prod` en el servidor, fuera de Git |
+| Puerto HTTPS publicado | 8443 | 9443 | 443 |
+| Puerto HTTP (redirige a HTTPS) | 8080 | 9080 | 80 |
+| `ASPNETCORE_ENVIRONMENT` | Development | Testing | Production |
+| Reinicio automático | No | No | Sí (`unless-stopped`) |
+| Acceso directo para depurar | PostgreSQL y backend, solo en `127.0.0.1` | No | No |
 
 Los archivos `.env.*` reales y las claves privadas de los certificados **nunca** se suben al repositorio; solo `.env.example`.
 
 ## Verificación y monitoreo
 - `GET /health` responde 200 si el backend, la base operacional y la de auditoría están operativos.
 - El pipeline y `run.sh` consultan `/health` tras el despliegue.
-- Prueba de fallo controlado: detener el contenedor `backend` o `db`, observar el fallo en `/health` y en los logs, reiniciarlo y comprobar la recuperación.
+- `scripts/monitor.sh` registra métricas básicas (tiempos de `/health`, CPU y memoria por contenedor, peticiones por código HTTP, errores recientes) y automatiza la prueba de fallo controlado: detiene `backend`, `db` o `frontend`, mide la detección, muestra los logs, restaura el servicio y verifica la recuperación. Ver `docs/monitoreo/README.md`.
+- El pipeline repite esa prueba en cada ejecución (trabajo `deploy-demo`).
 
 ## Riesgos y decisiones pendientes
-1. **Podman frente a Docker:** el enunciado exige Docker y Docker Compose. Se usan archivos estándar y los scripts detectan el motor disponible; confirmar con el docente que Podman es aceptable.
-2. **Puerto 443 sin privilegios:** Podman sin root no puede publicar puertos menores a 1024 por defecto. Alternativa: publicar `8443:443` en DEV y mantener 443 dentro de Nginx.
+1. **Motor de contenedores:** se usa Docker y Docker Compose, como exige el enunciado. Los scripts detectan Podman como alternativa, pero no es el motor oficial del proyecto.
+2. **Puertos ocupados:** otro programa del equipo puede usar el puerto publicado (ocurrió con PostgreSQL local). Los puertos se configuran en cada `.env.*` (`HTTPS_PORT`, `HTTP_PORT`, `DB_HOST_PORT`, `BACKEND_HOST_PORT`); dentro de la red de contenedores, Nginx siempre escucha en el 443.
 3. **Certificados autofirmados:** JMeter, `curl` y el pipeline deben ignorar la validación del certificado (`curl -k`) en DEV y TEST.
 4. **Argon2id en .NET:** resuelto con `NSec.Cryptography`.
-5. **.NET 11 es STS:** tiene soporte hasta noviembre de 2028, suficiente para este proyecto. Hay que verificar al construir el Dockerfile que las imágenes `sdk` y `aspnet` de la serie 11.0 estén disponibles en el registro.
+5. **.NET 11 es STS:** tiene soporte hasta noviembre de 2028, suficiente para este proyecto. Las imágenes `sdk:11.0` y `aspnet:11.0` se construyen correctamente.
+6. **Claves de Data Protection sin persistir:** el backend registra una advertencia porque `/home/app/.aspnet/DataProtection-Keys` está dentro del contenedor y se pierde al destruirlo. Hallazgo del monitoreo; el responsable del backend debe confirmar si algún dato protegido depende de esas claves.

@@ -1,0 +1,55 @@
+== Fallo controlado: se detiene 'backend' en dev — 2026-12-26 00:12:50 ==
+
+[1] Estado inicial
+    https://localhost:8443/health -> HTTP 200 en 0.026727 s
+
+[2] Se detiene el servicio 'backend'
+ Container incidentflow-dev-backend-1 Stopping 
+ Container incidentflow-dev-backend-1 Stopped 
+
+[3] Detección del fallo: se consulta cada 2 s (máximo 60 s)
+    t+5 s -> HTTP 502
+
+[4] Qué informan los registros durante el fallo
+--- estado de los contenedores
+NAME                          IMAGE                                                                     COMMAND                  SERVICE    CREATED       STATUS                     PORTS
+incidentflow-dev-backend-1    incidentflow-dev-backend                                                  "sh -c 'exec dotnet …"   backend    7 hours ago   Exited (0) 5 seconds ago   
+incidentflow-dev-db-1         postgres:17-alpine                                                        "docker-entrypoint.s…"   db         7 hours ago   Up 7 hours (healthy)       127.0.0.1:15432->5432/tcp
+incidentflow-dev-frontend-1   sha256:0deccebdedc1f914b9defaa04bfb644d80e627c2644df12ebe31f0701236527f   "docker-entrypoint.s…"   frontend   7 hours ago   Up 7 hours (healthy)       3000/tcp
+incidentflow-dev-nginx-1      nginx:stable-alpine                                                       "/docker-entrypoint.…"   nginx      7 hours ago   Up 7 hours                 0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 0.0.0.0:8443->443/tcp, [::]:8443->443/tcp
+--- últimas líneas de Nginx
+nginx-1  | 172.20.0.1 - - [26/Dec/2026:05:12:17 +0000] "GET /health HTTP/1.1" 200 25 "-" "curl/8.23.0" "-"
+nginx-1  | 172.20.0.1 - - [26/Dec/2026:05:12:18 +0000] "GET /health HTTP/1.1" 200 25 "-" "curl/8.23.0" "-"
+nginx-1  | 172.20.0.1 - - [26/Dec/2026:05:12:19 +0000] "GET /health HTTP/1.1" 200 25 "-" "curl/8.23.0" "-"
+nginx-1  | 172.20.0.1 - - [26/Dec/2026:05:12:50 +0000] "GET /health HTTP/1.1" 200 25 "-" "curl/8.23.0" "-"
+nginx-1  | 2026/12/26 05:12:55 [error] 45#45: *28 backend could not be resolved (2: Server failure), client: 172.20.0.1, server: _, request: "GET /health HTTP/1.1", host: "localhost:8443"
+nginx-1  | 172.20.0.1 - - [26/Dec/2026:05:12:55 +0000] "GET /health HTTP/1.1" 502 157 "-" "curl/8.23.0" "-"
+--- últimas líneas de backend
+backend-1  | info: Microsoft.Hosting.Lifetime[0]
+backend-1  |       Application is shutting down...
+backend-1  | dbug: Microsoft.Extensions.Hosting.Internal.Host[3]
+backend-1  |       Hosting stopping
+backend-1  | dbug: Microsoft.Extensions.Hosting.Internal.Host[4]
+backend-1  |       Hosting stopped
+
+[5] Restauración: se inicia 'backend'
+ Container incidentflow-dev-db-1 Waiting 
+ Container incidentflow-dev-db-1 Healthy 
+ Container incidentflow-dev-backend-1 Starting 
+ Container incidentflow-dev-backend-1 Started 
+
+[6] Verificación de la recuperación: se consulta cada 3 s (máximo 180 s)
+    t+2 s -> HTTP 502
+    t+5 s -> HTTP 502
+    t+9 s -> HTTP 200
+
+== Resumen ==
+Fallo detectado a los 5 s de detener el servicio.
+Servicio recuperado 9 s después de iniciarlo: https://localhost:8443/health responde 200.
+NAME                          IMAGE                                                                     COMMAND                  SERVICE    CREATED       STATUS                   PORTS
+incidentflow-dev-backend-1    incidentflow-dev-backend                                                  "sh -c 'exec dotnet …"   backend    7 hours ago   Up 7 seconds (healthy)   127.0.0.1:18080->8080/tcp
+incidentflow-dev-db-1         postgres:17-alpine                                                        "docker-entrypoint.s…"   db         7 hours ago   Up 7 hours (healthy)     127.0.0.1:15432->5432/tcp
+incidentflow-dev-frontend-1   sha256:0deccebdedc1f914b9defaa04bfb644d80e627c2644df12ebe31f0701236527f   "docker-entrypoint.s…"   frontend   7 hours ago   Up 7 hours (healthy)     3000/tcp
+incidentflow-dev-nginx-1      nginx:stable-alpine                                                       "/docker-entrypoint.…"   nginx      7 hours ago   Up 7 hours               0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 0.0.0.0:8443->443/tcp, [::]:8443->443/tcp
+
+[ OK ]   Reporte guardado en reports/fallo-controlado-dev-backend-20261226-001250.txt
