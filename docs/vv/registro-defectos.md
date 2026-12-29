@@ -12,11 +12,11 @@ Responsable del registro: Katherine. Un defecto se cierra solo tras reejecutar e
 
 ## DEF-02 — Severidad Alta — Estado: Abierto
 
-- **Descripción:** La suite de pruebas automatizadas de Marco existe, pero todavía no está en develop: está en su Pull Request #36 «test(PB-14,PB-20,PB-24): pruebas automatizadas de IncidentFlow», abierto hace dos días y con comprobaciones 6/8 al 28/12/2026. Por eso tests/ sigue conteniendo solo .gitkeep en develop y los 16 casos de Marco (CP-U, CP-I y CP-O) aún no se pueden registrar como ejecutados desde develop.
-- **Pasos para reproducir:** 1) Abrir tests/ en la rama develop: solo .gitkeep. 2) Abrir el PR #36 de Marco260104 y revisar su contenido y comprobaciones.
-- **Resultado esperado:** Suite automatizada fusionada en develop, ejecutada por test.sh y por el pipeline, con cobertura de la lógica de negocio.
-- **Resultado obtenido:** tests/ vacío en develop; suite presente en el PR #36 sin fusionar (revisión del 28/12/2026).
-- **Acción correctiva:** El equipo revisa y fusiona el PR #36 en develop; Marco confirma resultados y cobertura y Katherine los registra en la matriz. Katherine no ejecuta los casos de Marco.
+- **Descripción:** La suite de pruebas automatizadas de Marco existe y pasa, pero todavía no está en develop: está en su Pull Request #36 «test(PB-14,PB-20,PB-24): pruebas automatizadas de IncidentFlow» (rama feature/PB-20-pruebas-automatizadas), con 20 pruebas (12 unitarias, 5 de integración y 3 orientadas a objetos) y el check «4 · Pruebas automatizadas» del pipeline en verde. Por eso tests/ sigue conteniendo solo .gitkeep en develop. Katherine revisó la suite el 28/12/2026 y registró en la matriz 12 de sus 16 casos como aprobados; quedan pendientes CP-U07, CP-I03, CP-I05 y CP-O03 por no tener prueba que los cubra tal como fueron diseñados, y el porcentaje de cobertura aún no ha sido reportado.
+- **Pasos para reproducir:** 1) Abrir tests/ en la rama develop: solo .gitkeep. 2) Abrir el PR #36 de Marco260104, revisar sus 7 archivos de pruebas y el check de pruebas automatizadas en verde.
+- **Resultado esperado:** Suite automatizada fusionada en develop, ejecutada por test.sh y por el pipeline, con cobertura de la lógica de negocio reportada.
+- **Resultado obtenido:** tests/ vacío en develop; suite de 20 pruebas presente y en verde en el PR #36 sin fusionar (revisión del 28/12/2026).
+- **Acción correctiva:** El equipo revisa y fusiona el PR #36 en develop; Marco reporta el porcentaje de cobertura (pendiente) y completa o ajusta los casos CP-U07, CP-I03, CP-I05 y CP-O03.
 
 ## DEF-03 — Severidad Media — Estado: Resuelto localmente
 

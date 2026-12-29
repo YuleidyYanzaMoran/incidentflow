@@ -17,6 +17,16 @@ cabecera Authorization se ignora.
 ## Casos funcionales y negativos: 12 de 12 aprobados
 | Caso | Requerimiento | Objetivo | Estado | Resultado obtenido |
 |---|---|---|---|---|
+| CP-U01 | RF03 | Validar el registro de una incidencia válida. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): la creación válida se verifica en RegistrarApi_PersisteIncidenciaYCreacion (crea con prioridad alta, persiste y aparece en el listado) y la construcción del objeto en PrioridadesValidas y ActualizarRegistraCambios. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-U02 | RF03, RN1 | Rechazar una incidencia sin título. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): TituloObligatorio verifica que un título de solo espacios se rechaza con el error TITULO_OBLIGATORIO. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-U03 | RF03, RN2 | Aceptar las prioridades permitidas. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): PrioridadesValidas crea una incidencia por cada prioridad del catálogo y verifica que se conserva; PrioridadFueraDelCatalogo rechaza una prioridad fuera del catálogo (PRIORIDAD_INVALIDA). Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-U04 | RF07 | Validar las transiciones de estado permitidas. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): la secuencia pendiente → en proceso → resuelta → cerrada se aplica completa en CerradaNoAdmiteEdicion y en Incidencia_EstadosYCierreConReapertura. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-U05 | RF05, RN3 | Impedir modificar una incidencia cerrada sin reabrirla. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): CerradaNoAdmiteEdicion verifica el rechazo INCIDENCIA_CERRADA al editar sin reabrir, e Incidencia_EstadosYCierreConReapertura verifica que tras reabrir la modificación se acepta. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-U06 | RF06, RN4 | Asignar una incidencia solo a un usuario registrado. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): AsignarApi_RechazaUsuarioNoRegistrado verifica el rechazo RESPONSABLE_INVALIDO y que el responsable no cambia; UsuarioInactivoNoPuedeSerResponsable e IncidenciaUsuarioRol_AsignacionRequiereRolHabilitado cubren la asignación válida solo a usuario habilitado. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-U08 | RF03, RN5 | Validar la fecha de resolución frente a la de registro (valor límite). | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): FechaResolucionAnteriorAlRegistro rechaza resolver un minuto antes del registro (FECHA_RESOLUCION_INVALIDA) y en CerradaNoAdmiteEdicion resolver en la misma fecha de registro se acepta (valor límite). Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-I01 | RF03, RF04 | Comprobar la persistencia backend–base de datos. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): RegistrarApi_PersisteIncidenciaYCreacion crea la incidencia por la API contra PostgreSQL real (Testcontainers) y verifica que quedó persistida en la base, en el detalle y en el listado. El reinicio del backend del procedimiento diseñado no se probó. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-I02 | RF03, RF04 | Comprobar la interacción API–lógica de negocio. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): RegistrarApi_PersisteIncidenciaYCreacion verifica respuesta de creación (CreatedAtActionResult), prioridad conservada, detalle y listado con la incidencia creada. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-I04 | RN6 | Comprobar la autorización para eliminar incidencias. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): EliminarApi_ExigeAdminYAplicaBorradoLogico verifica el rechazo sin permisos de administrador y la eliminación lógica como administrador; SoloAdministradorElimina lo cubre también a nivel unitario. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
 | CP-S01 | RF01, RF02 | Validar el flujo web de registro, inicio y cierre de sesión. | Aprobado | Ejecutado el 28/12/2026 en ambiente TEST local vía API. Registro 200, login 200, perfil 200; tras cerrar sesión el refresco responde 401 y sin cookie el perfil exige sesión (401). Sin SMTP local la clave temporal no llega por correo: se fijó una clave conocida en la BD local de prueba (ver DEF-04). |
 | CP-S02 | RF03, RF04 | Registrar una incidencia desde la interfaz y verla en el listado. | Aprobado | Ejecutado el 28/12/2026 en ambiente TEST local vía API. Creación 201 con estado pendiente; la incidencia aparece en el listado del creador. |
 | CP-S03 | RF05, RF06, RF07 | Actualizar una incidencia, asignar responsable y cambiar su estado. | Aprobado | Ejecutado el 28/12/2026 en ambiente TEST local vía API. Edición, asignación al técnico y cambio a en_proceso con 200; el detalle muestra descripción, responsable y estado actualizados. Ejecutado como administrador: el rol usuario no puede asignar ni cambiar estado y el técnico no puede asignar (ver DEF-05). |
@@ -29,12 +39,45 @@ cabecera Authorization se ignora.
 | CP-N04 | RN5 | Intentar registrar una fecha de resolución anterior a la de registro. | Aprobado | Ejecutado el 28/12/2026 en ambiente TEST local vía API. Resolver con fecha anterior al registro se rechaza con 400; resolver con la misma fecha de registro (límite) se acepta con 200. |
 | CP-N05 | RF06, RN4 | Intentar asignar una incidencia a un usuario no registrado. | Aprobado | Ejecutado el 28/12/2026 en ambiente TEST local vía API. Asignar a un identificador inexistente se rechaza y el responsable sigue vacío en el detalle. |
 | CP-N06 | RN3, RN6 | Intentar modificar una incidencia cerrada y eliminar sin permisos. | Aprobado | Ejecutado el 28/12/2026 en ambiente TEST local vía API. Editar la incidencia cerrada sin reabrir se rechaza; eliminar como usuario sin permisos administrativos responde 403 y la incidencia sigue existiendo. |
+| CP-O01 | RF07, RNF05 | Probar métodos y estados del objeto Incidencia. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): Incidencia_EstadosYCierreConReapertura aplica las transiciones válidas del objeto, verifica el error al asignar sobre una cerrada y la reapertura con limpieza de la fecha de resolución. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
+| CP-O02 | RF06, RF09, RNF05 | Probar la interacción Usuario–GestorIncidencias–Incidencia. | Aprobado | Revisado el 28/12/2026 en la suite de Marco (PR #36): IncidenciaUsuarioRol_AsignacionRequiereRolHabilitado verifica la asignación al usuario con rol técnico e IncidenciaHistorial_ConservaValoresDeCambio verifica el historial con campo, valor anterior y valor nuevo. Pasó en el pipeline del PR #36 (check «4 · Pruebas automatizadas» en verde). Cobertura: pendiente, Marco debe reportar el porcentaje. |
 
 Evidencia por caso (petición, código HTTP y respuesta resumida, sin cookies ni
 contraseñas) en `docs/vv/evidencias/CP-S01.json` a `CP-N06.json`.
-Los 16 casos de Marco (unitarias, integración y orientadas a objetos) no se
-ejecutaron aquí: su suite está en el PR #36, aún sin fusionar a develop
-(DEF-02), y se registrarán cuando se fusione.
+## Casos de Marco revisados por Katherine: 12 de 16 aprobados
+Katherine revisó la suite de Marco en su PR #36 (rama
+`feature/PB-20-pruebas-automatizadas`, aún sin fusionar a develop, DEF-02):
+20 pruebas en total —12 unitarias, 5 de integración y 3 orientadas a objetos—
+y el check «4 · Pruebas automatizadas» del pipeline en verde. Mapeo de cada
+caso diseñado a la prueba real que lo cubre:
+
+| Caso | Prueba de Marco que lo cubre | Estado |
+|---|---|---|
+| CP-U01 | RegistrarApi_PersisteIncidenciaYCreacion; PrioridadesValidas | Aprobado |
+| CP-U02 | TituloObligatorio | Aprobado |
+| CP-U03 | PrioridadesValidas; PrioridadFueraDelCatalogo | Aprobado |
+| CP-U04 | CerradaNoAdmiteEdicion; Incidencia_EstadosYCierreConReapertura | Aprobado |
+| CP-U05 | CerradaNoAdmiteEdicion; Incidencia_EstadosYCierreConReapertura | Aprobado |
+| CP-U06 | AsignarApi_RechazaUsuarioNoRegistrado; UsuarioInactivoNoPuedeSerResponsable | Aprobado |
+| CP-U07 | Sin prueba de indicadores del conjunto diseñado (solo total/abiertas con 1 incidencia) | Pendiente |
+| CP-U08 | FechaResolucionAnteriorAlRegistro | Aprobado |
+| CP-I01 | RegistrarApi_PersisteIncidenciaYCreacion (PostgreSQL real; sin reinicio) | Aprobado |
+| CP-I02 | RegistrarApi_PersisteIncidenciaYCreacion | Aprobado |
+| CP-I03 | AutenticacionTests con mocks; sin 401/200 ni hash en BD | Pendiente |
+| CP-I04 | EliminarApi_ExigeAdminYAplicaBorradoLogico; SoloAdministradorElimina | Aprobado |
+| CP-I05 | Sin prueba de contenedores, /health ni logs | Pendiente |
+| CP-O01 | Incidencia_EstadosYCierreConReapertura | Aprobado |
+| CP-O02 | IncidenciaUsuarioRol_AsignacionRequiereRolHabilitado; IncidenciaHistorial_ConservaValoresDeCambio | Aprobado |
+| CP-O03 | Mocks en AutenticacionTests; sin excepción de BD al guardar | Pendiente |
+
+Pruebas de Marco sin caso propio en la matriz, que refuerzan casos existentes:
+PrioridadFueraDelCatalogo (CP-U03/CP-N02), ActualizarRegistraCambios (edición
+e historial), SoloAdministradorElimina (CP-I04), las cuatro de
+AutenticacionTests (registro, registro duplicado, login desconocido y cierre
+de sesión; cobertura parcial de CP-I03), ActualizarApi_ModificaBaseYRegistraHistorial
+y EstadoApi_PersisteResolucionYReapertura (estados, reapertura y panel básico).
+Cobertura: pendiente, Marco debe reportar el porcentaje; no se inventa un
+número. Falta fusionar el PR #36 a develop.
 
 ## Rendimiento (carga y estrés)
 JMeter 5.6.3 se instaló, pero en la máquina de ejecución las lecturas TCP de
@@ -63,7 +106,7 @@ ambiente TEST del equipo con Docker.
 
 ## Defectos
 DEF-01 (main sin el sistema) y DEF-02 (suite de Marco en el PR #36 sin
-fusionar) siguen abiertos. DEF-03 quedó resuelto localmente para esta
+fusionar, cobertura sin reportar y 4 casos sin cobertura) siguen abiertos. DEF-03 quedó resuelto localmente para esta
 ejecución. Nuevos: DEF-04 (sesión solo por cookie y clave temporal solo por
 correo) y DEF-05 (el rol usuario no puede asignar ni cambiar estados). Detalle
 en `registro-defectos.md`.
