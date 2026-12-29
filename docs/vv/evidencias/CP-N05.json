@@ -1,0 +1,40 @@
+{
+  "caso": "CP-N05",
+  "fecha_ejecucion": "2026-12-29T00:07:51.534816+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Rechazada y el responsable no cambió.",
+  "pasos": [
+    {
+      "paso": "PUT asignación a guid inexistente",
+      "http": 409,
+      "respuesta": {
+        "title": "La operación no se puede realizar.",
+        "status": 409,
+        "detail": "El responsable debe ser un usuario registrado y activo.",
+        "codigo": "RESPONSABLE_INVALIDO",
+        "traza_id": "01a2bf1f-f1e8-7858-b31b-3e6d10103591"
+      }
+    },
+    {
+      "paso": "GET detalle (responsable sigue vacío)",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-f1e4-7473-b17d-6b849a639f2c",
+        "numero": 12,
+        "titulo": "Asignación inválida",
+        "descripcion": "Descripción de prueba V&V",
+        "prioridad": "media",
+        "estado": "pendiente",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": null,
+        "fecha_registro": "2026-12-29T00:07:51.524549Z",
+        "fecha_actualizacion": null,
+        "fecha_resolucion": null
+      }
+    }
+  ]
+}

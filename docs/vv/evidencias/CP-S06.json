@@ -1,0 +1,30 @@
+{
+  "caso": "CP-S06",
+  "fecha_ejecucion": "2026-12-29T00:07:51.419782+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "404 con mensaje claro, sin error interno.",
+  "pasos": [
+    {
+      "paso": "GET detalle guid inexistente",
+      "http": 404,
+      "respuesta": {
+        "title": "No se encontró el recurso.",
+        "status": 404,
+        "detail": "La incidencia no existe.",
+        "codigo": "NO_ENCONTRADO",
+        "traza_id": "01a2bf1f-f177-7482-b3ca-d6edfd28f241"
+      }
+    },
+    {
+      "paso": "GET /api/incidencias/999999",
+      "http": 404,
+      "respuesta": {
+        "title": "No se encontró el recurso.",
+        "status": 404,
+        "codigo": "NO_ENCONTRADO",
+        "traza_id": "01a2bf1f-f17a-74cb-9b4a-7c2f9f8dc7a1"
+      }
+    }
+  ]
+}

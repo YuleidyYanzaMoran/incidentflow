@@ -1,0 +1,31 @@
+{
+  "caso": "CP-N03",
+  "fecha_ejecucion": "2026-12-29T00:07:51.497823+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Mismo mensaje genérico en ambos casos; no revela si el correo existe.",
+  "pasos": [
+    {
+      "paso": "Login contraseña incorrecta",
+      "http": 401,
+      "respuesta": {
+        "title": "Debe iniciar sesión.",
+        "status": 401,
+        "detail": "Correo o contraseña incorrectos.",
+        "codigo": "CREDENCIALES_INVALIDAS",
+        "traza_id": "01a2bf1f-f18f-79f7-b864-2b1e999d75f7"
+      }
+    },
+    {
+      "paso": "Login correo no registrado",
+      "http": 401,
+      "respuesta": {
+        "title": "Debe iniciar sesión.",
+        "status": 401,
+        "detail": "Correo o contraseña incorrectos.",
+        "codigo": "CREDENCIALES_INVALIDAS",
+        "traza_id": "01a2bf1f-f1ab-70e2-a7f6-0587fbe2996e"
+      }
+    }
+  ]
+}

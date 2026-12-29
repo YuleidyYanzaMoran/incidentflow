@@ -1,0 +1,50 @@
+{
+  "CP-S01": {
+    "veredicto": "Pasa",
+    "nota": "Vía API (sin frontend ni SMTP local). Tras cerrar sesión el refresco se rechaza (401) y sin cookie el perfil exige sesión (401)."
+  },
+  "CP-S02": {
+    "veredicto": "Pasa",
+    "nota": "Queda en estado pendiente y aparece en el listado del creador."
+  },
+  "CP-S03": {
+    "veredicto": "Pasa",
+    "nota": "Ejecutado como administrador: en la plantilla de permisos el rol usuario no tiene asignación ni cambio de estado (solo lectura), el técnico cambia estado pero no asigna."
+  },
+  "CP-S04": {
+    "veredicto": "Pasa",
+    "nota": "Cada filtro devuelve solo lo que cumple el criterio; sin filtros vuelve el listado completo."
+  },
+  "CP-S05": {
+    "veredicto": "Pasa",
+    "nota": "El historial registra creación, asignación y cambio de estado con usuario y fecha; el panel suma una en proceso."
+  },
+  "CP-S06": {
+    "veredicto": "Pasa",
+    "nota": "404 con mensaje claro, sin error interno."
+  },
+  "CP-N01": {
+    "veredicto": "Pasa",
+    "nota": "Ambos rechazados (400, título obligatorio) y no se creó ninguna."
+  },
+  "CP-N02": {
+    "veredicto": "Pasa",
+    "nota": "La prioridad inválida se rechaza (400); el título mínimo de un carácter se acepta (201)."
+  },
+  "CP-N03": {
+    "veredicto": "Pasa",
+    "nota": "Mismo mensaje genérico en ambos casos; no revela si el correo existe."
+  },
+  "CP-N04": {
+    "veredicto": "Pasa",
+    "nota": "La fecha anterior se rechaza (400); la igual al registro se acepta."
+  },
+  "CP-N05": {
+    "veredicto": "Pasa",
+    "nota": "Rechazada y el responsable no cambió."
+  },
+  "CP-N06": {
+    "veredicto": "Pasa",
+    "nota": "Editar la cerrada se rechaza y eliminar sin ser administrador da 403; los datos no cambian."
+  }
+}
