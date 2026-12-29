@@ -66,7 +66,7 @@ altos cerrados o justificados, reporte de JMeter analizado y cobertura registrad
 - La rama main no contiene el sistema real, que está en develop (DEF-01): la demostración debe salir de la versión integrada.
 - La suite de Marco está en su PR #36 sin fusionar (DEF-02): sus 20 pruebas pasan en el pipeline, pero hasta fusionarla tests/ sigue vacío en develop; falta además su porcentaje de cobertura.
 - Certificado HTTPS autofirmado: JMeter y el navegador deben aceptarlo en TEST.
-- Ambiente oficial y usuario de prueba del equipo sin documentar (DEF-03, resuelto localmente para la ejecución del 28/12/2026). La sesión va por cookie, no por Bearer, y sin SMTP no llega la clave temporal (DEF-04).
+- Usuario de prueba del equipo sin documentar (DEF-03, resuelto localmente: TEST con Docker levantado y usuario creado en la PC de Katherine). La sesión va por cookie, no por Bearer, y sin SMTP no llega la clave temporal (DEF-04).
 - Tiempo corto hasta la entrega del 2 de enero de 2027: priorizar casos de
   sistema, negativas y carga; el estrés se recorta antes que la carga.
 

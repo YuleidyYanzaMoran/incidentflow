@@ -20,11 +20,11 @@ Responsable del registro: Katherine. Un defecto se cierra solo tras reejecutar e
 
 ## DEF-03 — Severidad Media — Estado: Resuelto localmente
 
-- **Descripción:** Ambiente y acceso para ejecutar: resuelto localmente el 28/12/2026. Se levantó el backend de develop (commit 204fa90) con PostgreSQL local en ambiente TEST, /health respondió 200 y se crearon usuarios de prueba (usuario, técnico y administrador) para ejecutar CP-S01 a CP-S06 y CP-N01 a CP-N06 vía API. Queda pendiente que el equipo documente el ambiente oficial (TEST con Docker o demo) y un usuario de prueba para repetir la ejecución y la corrida de JMeter en el ambiente del equipo.
+- **Descripción:** Ambiente y acceso para ejecutar: resuelto localmente. El 28/12/2026 se levantó el backend de develop (commit 204fa90) con PostgreSQL local en ambiente TEST para ejecutar CP-S01 a CP-S06 y CP-N01 a CP-N06 vía API, y el 29/12/2026 se levantó el ambiente TEST completo con Docker (https://localhost:9443, Nginx HTTPS) en la PC de Katherine para la corrida oficial de JMeter, con un usuario de prueba creado localmente. Queda pendiente que el equipo documente un usuario de prueba semilla con clave conocida para repetir la ejecución sin crear usuarios a mano.
 - **Pasos para reproducir:** 1) Levantar backend + PostgreSQL en TEST. 2) Comprobar GET /health. 3) Registrar usuarios de prueba e iniciar sesión en POST /api/auth/login.
 - **Resultado esperado:** Ambiente de ejecución y usuario de prueba documentados para Katherine.
-- **Resultado obtenido:** Ejecución local completada el 28/12/2026 (12/12 casos aprobados); ambiente oficial del equipo aún sin documentar.
-- **Acción correctiva:** Franklin o Yuleidy documentan el ambiente oficial y el usuario de prueba; Katherine repite la corrida de rendimiento con JMeter en ese ambiente.
+- **Resultado obtenido:** Casos ejecutados el 28/12/2026 (12/12 aprobados) y corrida oficial de JMeter el 29/12/2026 en TEST con Docker; usuario de prueba del equipo aún sin documentar.
+- **Acción correctiva:** Franklin o Yuleidy documentan un usuario de prueba semilla del equipo para TEST; la corrida de JMeter ya se ejecutó el 29/12/2026.
 
 ## DEF-04 — Severidad Media — Estado: Abierto
 
