@@ -2,7 +2,7 @@
 <jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
   <hashTree>
     <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="IncidentFlow - Rendimiento del listado de incidencias (Katherine)" enabled="true">
-      <stringProp name="TestPlan.comments">Carga: 20 usuarios durante 3 minutos. Estres: 20, 40 y 60 usuarios (activar un nivel a la vez). Ruta del listado confirmada en develop: GET /api/incidencias. Antes de ejecutar: pegar un token valido (login POST /api/auth/login) en la variable TOKEN. Criterio RNF02: el 95 % de las consultas responde en menos de 2 segundos.</stringProp>
+      <stringProp name="TestPlan.comments">Carga: 20 usuarios durante 3 minutos. Estres: 20, 40 y 60 usuarios (activar un nivel a la vez). Ruta del listado confirmada en develop: GET /api/incidencias. Antes de ejecutar: iniciar sesion (POST /api/auth/login) y pegar la cookie incidentflow_acceso en la variable COOKIE_SESION. La API ignora Authorization Bearer. Criterio RNF02: el 95 % de las consultas responde en menos de 2 segundos.</stringProp>
       <boolProp name="TestPlan.functional_mode">false</boolProp>
       <boolProp name="TestPlan.tearDown_on_shutdown">true</boolProp>
       <boolProp name="TestPlan.serialize_threadgroups">true</boolProp>
@@ -34,9 +34,9 @@
               <stringProp name="Argument.value">/api/incidencias</stringProp>
               <stringProp name="Argument.metadata">=</stringProp>
             </elementProp>
-            <elementProp name="TOKEN" elementType="Argument">
-              <stringProp name="Argument.name">TOKEN</stringProp>
-              <stringProp name="Argument.value">PEGAR_AQUI_EL_TOKEN_DEL_USUARIO_DE_PRUEBA</stringProp>
+            <elementProp name="COOKIE_SESION" elementType="Argument">
+              <stringProp name="Argument.name">COOKIE_SESION</stringProp>
+              <stringProp name="Argument.value">incidentflow_acceso=PEGAR_AQUI_LA_COOKIE_DE_SESION</stringProp>
               <stringProp name="Argument.metadata">=</stringProp>
             </elementProp>
         </collectionProp>
@@ -44,9 +44,9 @@
       <hashTree/>
       <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Encabezados HTTP" enabled="true">
         <collectionProp name="HeaderManager.headers">
-          <elementProp name="Authorization" elementType="Header">
-            <stringProp name="Header.name">Authorization</stringProp>
-            <stringProp name="Header.value">Bearer ${TOKEN}</stringProp>
+          <elementProp name="Cookie" elementType="Header">
+            <stringProp name="Header.name">Cookie</stringProp>
+            <stringProp name="Header.value">${COOKIE_SESION}</stringProp>
           </elementProp>
           <elementProp name="Accept" elementType="Header">
             <stringProp name="Header.name">Accept</stringProp>

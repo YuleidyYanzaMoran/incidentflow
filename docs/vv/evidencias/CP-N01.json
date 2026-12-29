@@ -1,0 +1,36 @@
+{
+  "caso": "CP-N01",
+  "fecha_ejecucion": "2026-12-29T00:07:51.430990+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Ambos rechazados (400, título obligatorio) y no se creó ninguna.",
+  "pasos": [
+    {
+      "paso": "POST título vacío",
+      "http": 400,
+      "respuesta": {
+        "title": "Los datos enviados no son válidos.",
+        "status": 400,
+        "detail": "El título de la incidencia es obligatorio.",
+        "codigo": "TITULO_OBLIGATORIO",
+        "traza_id": "01a2bf1f-f180-7393-b1a7-11d498890511"
+      }
+    },
+    {
+      "paso": "POST título solo espacios",
+      "http": 400,
+      "respuesta": {
+        "title": "Los datos enviados no son válidos.",
+        "status": 400,
+        "detail": "El título de la incidencia es obligatorio.",
+        "codigo": "TITULO_OBLIGATORIO",
+        "traza_id": "01a2bf1f-f182-795b-b84e-ec0395f2f432"
+      }
+    },
+    {
+      "paso": "Total antes/después",
+      "antes": 9,
+      "despues": 9
+    }
+  ]
+}

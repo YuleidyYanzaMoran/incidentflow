@@ -1,0 +1,118 @@
+{
+  "caso": "CP-S03",
+  "fecha_ejecucion": "2026-12-29T00:07:51.185079+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Ejecutado como administrador: en la plantilla de permisos el rol usuario no tiene asignación ni cambio de estado (solo lectura), el técnico cambia estado pero no asigna.",
+  "pasos": [
+    {
+      "paso": "POST crear (administrador)",
+      "http": 201,
+      "respuesta": {
+        "id": "01a2bf1f-f03d-7808-a0fb-33380308f810",
+        "numero": 2,
+        "titulo": "Falla de red en laboratorio",
+        "descripcion": "Descripción de prueba V&V",
+        "prioridad": "alta",
+        "estado": "pendiente",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": null,
+        "fecha_registro": "2026-12-29T00:07:51.101584Z",
+        "fecha_actualizacion": null,
+        "fecha_resolucion": null
+      }
+    },
+    {
+      "paso": "PUT editar descripción",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-f03d-7808-a0fb-33380308f810",
+        "numero": 2,
+        "titulo": "Falla de red en laboratorio",
+        "descripcion": "Sin conexión en el aula 3; se revisó el switch.",
+        "prioridad": "alta",
+        "estado": "pendiente",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": null,
+        "fecha_registro": "2026-12-29T00:07:51.101584Z",
+        "fecha_actualizacion": "2026-12-29T00:07:51.128908Z",
+        "fecha_resolucion": null
+      }
+    },
+    {
+      "paso": "PUT asignación al técnico",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-f03d-7808-a0fb-33380308f810",
+        "numero": 2,
+        "titulo": "Falla de red en laboratorio",
+        "descripcion": "Sin conexión en el aula 3; se revisó el switch.",
+        "prioridad": "alta",
+        "estado": "pendiente",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": {
+          "id": "01a2bf1f-ec15-7a60-953e-01001b913a73",
+          "nombre": "Prueba tecnico"
+        },
+        "fecha_registro": "2026-12-29T00:07:51.101584Z",
+        "fecha_actualizacion": "2026-12-29T00:07:51.149047Z",
+        "fecha_resolucion": null
+      }
+    },
+    {
+      "paso": "PUT estado en_proceso",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-f03d-7808-a0fb-33380308f810",
+        "numero": 2,
+        "titulo": "Falla de red en laboratorio",
+        "descripcion": "Sin conexión en el aula 3; se revisó el switch.",
+        "prioridad": "alta",
+        "estado": "en_proceso",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": {
+          "id": "01a2bf1f-ec15-7a60-953e-01001b913a73",
+          "nombre": "Prueba tecnico"
+        },
+        "fecha_registro": "2026-12-29T00:07:51.101584Z",
+        "fecha_actualizacion": "2026-12-29T00:07:51.172448Z",
+        "fecha_resolucion": null
+      }
+    },
+    {
+      "paso": "GET detalle",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-f03d-7808-a0fb-33380308f810",
+        "numero": 2,
+        "titulo": "Falla de red en laboratorio",
+        "descripcion": "Sin conexión en el aula 3; se revisó el switch.",
+        "prioridad": "alta",
+        "estado": "en_proceso",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": {
+          "id": "01a2bf1f-ec15-7a60-953e-01001b913a73",
+          "nombre": "Prueba tecnico"
+        },
+        "fecha_registro": "2026-12-29T00:07:51.101584Z",
+        "fecha_actualizacion": "2026-12-29T00:07:51.172448Z",
+        "fecha_resolucion": null
+      }
+    }
+  ]
+}

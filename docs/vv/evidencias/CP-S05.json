@@ -1,0 +1,168 @@
+{
+  "caso": "CP-S05",
+  "fecha_ejecucion": "2026-12-29T00:07:51.414342+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "El historial registra creación, asignación y cambio de estado con usuario y fecha; el panel suma una en proceso.",
+  "pasos": [
+    {
+      "paso": "GET /api/panel antes",
+      "respuesta": {
+        "total": 9,
+        "abiertas": 9,
+        "sin_asignar": 7,
+        "por_estado": [
+          {
+            "clave": "pendiente",
+            "total": 7
+          },
+          {
+            "clave": "en_proceso",
+            "total": 2
+          },
+          {
+            "clave": "resuelta",
+            "total": 0
+          },
+          {
+            "clave": "cerrada",
+            "total": 0
+          }
+        ],
+        "por_prioridad": [
+          {
+            "clave": "baja",
+            "total": 2
+          },
+          {
+            "clave": "media",
+            "total": 2
+          },
+          {
+            "clave": "alta",
+            "total": 4
+          },
+          {
+            "clave": "critica",
+            "total": 1
+          }
+        ],
+        "por_responsable": [
+          {
+            "responsable": null,
+            "total": 7
+          },
+          {
+            "responsable": {
+              "id": "01a2bf1f-ec15-7a60-953e-01001b913a73",
+              "nombre": "Prueba tecnico"
+            },
+            "total": 2
+          }
+        ],
+        "horas_promedio_resolucion": null
+      }
+    },
+    {
+      "paso": "Asignar responsable y pasar a en_proceso",
+      "http": 200
+    },
+    {
+      "paso": "GET historial",
+      "http": 200,
+      "respuesta": [
+        {
+          "accion": "cambio_estado",
+          "campo": "estado",
+          "valor_anterior": "pendiente",
+          "valor_nuevo": "en_proceso",
+          "usuario": {
+            "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+            "nombre": "Prueba administrador"
+          },
+          "fecha": "2026-12-29T00:07:51.386801Z"
+        },
+        {
+          "accion": "asignacion",
+          "campo": "responsable",
+          "valor_anterior": null,
+          "valor_nuevo": "Prueba tecnico",
+          "usuario": {
+            "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+            "nombre": "Prueba administrador"
+          },
+          "fecha": "2026-12-29T00:07:51.379869Z"
+        },
+        {
+          "accion": "creacion",
+          "campo": null,
+          "valor_anterior": null,
+          "valor_nuevo": null,
+          "usuario": {
+            "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+            "nombre": "Prueba administrador"
+          },
+          "fecha": "2026-12-29T00:07:51.296466Z"
+        }
+      ]
+    },
+    {
+      "paso": "GET /api/panel después",
+      "respuesta": {
+        "total": 9,
+        "abiertas": 9,
+        "sin_asignar": 6,
+        "por_estado": [
+          {
+            "clave": "pendiente",
+            "total": 6
+          },
+          {
+            "clave": "en_proceso",
+            "total": 3
+          },
+          {
+            "clave": "resuelta",
+            "total": 0
+          },
+          {
+            "clave": "cerrada",
+            "total": 0
+          }
+        ],
+        "por_prioridad": [
+          {
+            "clave": "baja",
+            "total": 2
+          },
+          {
+            "clave": "media",
+            "total": 2
+          },
+          {
+            "clave": "alta",
+            "total": 4
+          },
+          {
+            "clave": "critica",
+            "total": 1
+          }
+        ],
+        "por_responsable": [
+          {
+            "responsable": null,
+            "total": 6
+          },
+          {
+            "responsable": {
+              "id": "01a2bf1f-ec15-7a60-953e-01001b913a73",
+              "nombre": "Prueba tecnico"
+            },
+            "total": 3
+          }
+        ],
+        "horas_promedio_resolucion": null
+      }
+    }
+  ]
+}

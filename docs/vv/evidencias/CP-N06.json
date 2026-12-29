@@ -1,0 +1,39 @@
+{
+  "caso": "CP-N06",
+  "fecha_ejecucion": "2026-12-29T00:07:51.575246+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Editar la cerrada se rechaza y eliminar sin ser administrador da 403; los datos no cambian.",
+  "pasos": [
+    {
+      "paso": "Cerrar la incidencia (pendiente→en_proceso→resuelta→cerrada)",
+      "http": 200
+    },
+    {
+      "paso": "PUT editar la cerrada sin reabrir",
+      "http": 409,
+      "respuesta": {
+        "title": "La operación no se puede realizar.",
+        "status": 409,
+        "detail": "La incidencia está cerrada: debe reabrirla antes de modificarla.",
+        "codigo": "INCIDENCIA_CERRADA",
+        "traza_id": "01a2bf1f-f206-7bb0-99fd-8e6b615521de"
+      }
+    },
+    {
+      "paso": "DELETE como usuario sin permisos administrativos",
+      "http": 403,
+      "respuesta": {
+        "title": "No tiene acceso a este recurso.",
+        "status": 403,
+        "detail": "No tiene permiso para realizar esta acción.",
+        "codigo": "ACCESO_DENEGADO",
+        "traza_id": "01a2bf1f-f20e-7f87-9b66-e9085ac7690a"
+      }
+    },
+    {
+      "paso": "GET detalle: la incidencia sigue existiendo",
+      "http": 200
+    }
+  ]
+}

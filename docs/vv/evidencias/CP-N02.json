@@ -1,0 +1,40 @@
+{
+  "caso": "CP-N02",
+  "fecha_ejecucion": "2026-12-29T00:07:51.438534+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "La prioridad inválida se rechaza (400); el título mínimo de un carácter se acepta (201).",
+  "pasos": [
+    {
+      "paso": "POST prioridad urgentísima",
+      "http": 400,
+      "respuesta": {
+        "title": "Los datos enviados no son válidos.",
+        "status": 400,
+        "detail": "La prioridad debe ser baja, media, alta o critica.",
+        "codigo": "PRIORIDAD_INVALIDA",
+        "traza_id": "01a2bf1f-f187-7e90-9844-e1db11b76954"
+      }
+    },
+    {
+      "paso": "POST título de un carácter, prioridad baja",
+      "http": 201,
+      "respuesta": {
+        "id": "01a2bf1f-f18a-7d7d-a515-0cf0df030b31",
+        "numero": 10,
+        "titulo": "A",
+        "descripcion": "Descripción de prueba V&V",
+        "prioridad": "baja",
+        "estado": "pendiente",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": null,
+        "fecha_registro": "2026-12-29T00:07:51.434232Z",
+        "fecha_actualizacion": null,
+        "fecha_resolucion": null
+      }
+    }
+  ]
+}

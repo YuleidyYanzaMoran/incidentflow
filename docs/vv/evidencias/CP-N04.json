@@ -1,0 +1,40 @@
+{
+  "caso": "CP-N04",
+  "fecha_ejecucion": "2026-12-29T00:07:51.522959+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "La fecha anterior se rechaza (400); la igual al registro se acepta.",
+  "pasos": [
+    {
+      "paso": "Resolver con fecha de ayer (anterior al registro)",
+      "http": 400,
+      "respuesta": {
+        "title": "Los datos enviados no son válidos.",
+        "status": 400,
+        "detail": "La fecha de resolución no puede ser anterior a la fecha de registro.",
+        "codigo": "FECHA_RESOLUCION_INVALIDA",
+        "traza_id": "01a2bf1f-f1d8-7b54-8f7d-e19f36aa868b"
+      }
+    },
+    {
+      "paso": "Resolver con la misma fecha de registro (límite)",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-f1cc-72f4-8ad4-254423fda11e",
+        "numero": 11,
+        "titulo": "Resolución con fecha límite",
+        "descripcion": "Descripción de prueba V&V",
+        "prioridad": "media",
+        "estado": "resuelta",
+        "creador": {
+          "id": "01a2bf1f-eca7-70ea-85a5-2ea1a56b046a",
+          "nombre": "Prueba administrador"
+        },
+        "responsable": null,
+        "fecha_registro": "2026-12-29T00:07:51.500472Z",
+        "fecha_actualizacion": "2026-12-29T00:07:51.51897Z",
+        "fecha_resolucion": "2026-12-29T00:07:51.500472Z"
+      }
+    }
+  ]
+}

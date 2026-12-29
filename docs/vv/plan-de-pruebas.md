@@ -64,9 +64,9 @@ altos cerrados o justificados, reporte de JMeter analizado y cobertura registrad
 
 ## 8. Riesgos
 - La rama main no contiene el sistema real, que está en develop (DEF-01): la demostración debe salir de la versión integrada.
-- Sin suite de pruebas en tests/ (DEF-02), el pipeline no evidencia las pruebas de Marco (RNF06).
+- La suite de Marco está en su PR #36 sin fusionar (DEF-02): hasta fusionarla, tests/ sigue vacío en develop y el pipeline no evidencia sus pruebas (RNF06).
 - Certificado HTTPS autofirmado: JMeter y el navegador deben aceptarlo en TEST.
-- Ambiente de ejecución y usuario de prueba sin acordar (DEF-03): la ruta del listado ya se confirmó (GET /api/incidencias), falta el token.
+- Ambiente oficial y usuario de prueba del equipo sin documentar (DEF-03, resuelto localmente para la ejecución del 28/12/2026). La sesión va por cookie, no por Bearer, y sin SMTP no llega la clave temporal (DEF-04).
 - Tiempo corto hasta la entrega del 2 de enero de 2027: priorizar casos de
   sistema, negativas y carga; el estrés se recorta antes que la carga.
 
