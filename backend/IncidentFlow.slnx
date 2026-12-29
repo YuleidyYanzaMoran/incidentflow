@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IncidentFlow.Domain/IncidentFlow.Domain.csproj" />
+    <Project Path="src/IncidentFlow.Application/IncidentFlow.Application.csproj" />
+    <Project Path="src/IncidentFlow.Infrastructure/IncidentFlow.Infrastructure.csproj" />
+    <Project Path="src/IncidentFlow.Api/IncidentFlow.Api.csproj" />
+  </Folder>
+</Solution>

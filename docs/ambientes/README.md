@@ -14,7 +14,7 @@ Los tres ambientes usan los mismos Dockerfile y el mismo `compose.yaml` base. Ca
 | Puerto HTTP (redirige a HTTPS) | 8080 | 9080 | 80 |
 | `ASPNETCORE_ENVIRONMENT` | Development | Testing | Production |
 | Nivel de logs | Debug | Information | Information |
-| Base de datos | Volumen persistente; puerto local 15432 abierto para depuración | Efímera (tmpfs): se recrea limpia cada vez | Volumen persistente; sin puerto expuesto |
+| Base de datos | Volumen persistente; puerto local 15432 para depuración (y el backend en el 18080) | Efímera (tmpfs): se recrea limpia cada vez | Volumen persistente; sin puerto expuesto |
 | Reinicio automático | No | No | Sí (`unless-stopped`) |
 | Nombre del proyecto Compose | `incidentflow-dev` | `incidentflow-test` | `incidentflow-prod` |
 
@@ -39,18 +39,53 @@ Abre `https://localhost:8443` (DEV). El navegador avisa que el certificado no es
 - `setup.sh` genera contraseñas y secretos JWT aleatorios; no hay credenciales en el repositorio.
 - En GitHub Actions los secretos se guardan en *Settings → Secrets and variables → Actions*.
 
-## `APP_SOURCE`: esqueleto o código real
-Mientras Franklin no entrega la aplicación, `APP_SOURCE=skeleton` usa `skeleton/` (un backend .NET con `/health` y un frontend mínimo) para probar la infraestructura. Cuando existan `backend/` y `frontend/` reales:
-1. Cambiar `APP_SOURCE=app` en cada `.env.*` (y en las plantillas `*.example`).
-2. Ejecutar `./scripts/run.sh dev`.
+## `APP_SOURCE`: qué código se ejecuta
+
+| Valor | Backend | Frontend |
+|---|---|---|
+| `skeleton` | esqueleto | esqueleto |
+| `backend` | código real | esqueleto |
+| `app` (valor de las plantillas) | código real | código real |
+
+Si tu `.env.*` es anterior al frontend, cambia en él `APP_SOURCE=backend` por `APP_SOURCE=app`.
+
+## Desarrollar el frontend con recarga inmediata
+
+Necesita Node 24. Con DEV en marcha (`./scripts/run.sh dev`):
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:3100
+```
+
+`npm run dev` envía `/api` al backend de DEV, que se publica solo en `127.0.0.1` con el puerto `BACKEND_HOST_PORT` (18080). Si usas otro puerto, indícalo: `BACKEND_DEV_URL=http://127.0.0.1:<puerto> npm run dev`.
+
+Antes de subir cambios: `npm run lint` y `npm run build`.
+
+## Variables del backend
+
+`setup.sh` no modifica un `.env.*` que ya existe. Si el tuyo es anterior al backend, copia desde la plantilla las variables que falten:
+
+| Variable | Uso |
+|---|---|
+| `AUDIT_DB_NAME` | Base de auditoría. El backend la crea al arrancar |
+| `RECUPERACION_SECRET` | Protege los códigos de recuperación (32 caracteres o más) |
+| `SUPERADMIN_NOMBRE`, `SUPERADMIN_CORREO` | Primer superadministrador. Solo se usan si no existe ninguno. Su clave se genera al azar, llega a ese correo, caduca en 24 horas y hay que cambiarla al entrar |
+| `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_SEGURIDAD`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE` | Servidor de correo. `SMTP_SEGURIDAD` es `starttls` (puerto 587) o `ssl` (puerto 465) |
+
+**Correo:** los tres ambientes, también DEV, envían correos reales con las credenciales de `SMTP_*`. Usa direcciones que controles al crear usuarios.
+Sin servidor de correo, nadie recibe su contraseña, tampoco el superadministrador. Si ya arrancó así, configúralo, reinicia y usa la recuperación de contraseña.
+
+**Documentación de la API:** en DEV, `https://localhost:8443/api/docs`.
 
 ## Contrato con el backend y el frontend (para Franklin)
 **Backend (.NET 11)**
 - Escucha en el puerto **8080** (`ASPNETCORE_URLS` ya viene definido).
-- Todas las rutas de la API cuelgan de **`/api/...`** y expone **`GET /health`** (200 si el backend y la base de datos responden).
-- Lee la conexión de `ConnectionStrings__Default` (`Configuration["ConnectionStrings:Default"]`).
+- Todas las rutas de la API cuelgan de **`/api/...`** y expone **`GET /health`** (200 si responden el backend y sus dos bases de datos).
+- Lee las conexiones de `ConnectionStrings__Default` y `ConnectionStrings__Auditoria`.
 - Lee JWT de `Jwt__Secret`, `Jwt__Issuer` y `Jwt__Audience`, y el nivel de logs de `Logging__LogLevel__Default`.
-- La carpeta `backend/` debe contener un `.csproj` de API; el Dockerfile publica el primero que no sea de pruebas.
+- `compose.yaml` indica qué proyecto publicar con el argumento `API_PROJECT`.
 
 **Frontend (Next.js)**
 - Debe funcionar con `npm run build` y `npm start`, y escuchar en el puerto **3000**.
@@ -59,8 +94,9 @@ Mientras Franklin no entrega la aplicación, `APP_SOURCE=skeleton` usa `skeleton
 ## Problemas frecuentes
 | Síntoma | Causa y solución |
 |---|---|
-| `port is already allocated` | Otro programa usa ese puerto. Cambia `HTTPS_PORT` en el `.env.*` |
+| `port is already allocated` | Otro programa usa ese puerto. Cambia `HTTPS_PORT` o `HTTP_PORT` en el `.env.*` |
 | Error al montar `docker/nginx/...` | Docker Desktop no puede leer la carpeta (a veces ocurre dentro de OneDrive). Mover el repositorio a `C:\proyectos\incidentflow` |
 | `pull access denied` o etiqueta no encontrada | Revisar la etiqueta de la imagen en el Dockerfile |
+| El backend no arranca: "No existe un superadministrador y faltan sus datos" | Faltan las variables `SUPERADMIN_*` en el `.env.*` |
 | Nginx devuelve 502 tras reiniciar un servicio | Esperar unos segundos: el resolvedor DNS (`valid=5s`) actualiza la IP |
 | Con Podman, Nginx no resuelve `backend` | Definir `DNS_RESOLVER` en el `.env.*` con la IP del DNS de la red de Podman |

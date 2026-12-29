@@ -1,0 +1,85 @@
+{
+  "caso": "CP-S01",
+  "fecha_ejecucion": "2026-12-29T00:07:50.919605+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Vía API (sin frontend ni SMTP local). Tras cerrar sesión el refresco se rechaza (401) y sin cookie el perfil exige sesión (401).",
+  "pasos": [
+    {
+      "paso": "POST /api/auth/registro",
+      "http": 200,
+      "respuesta": {
+        "mensaje": "Si el correo es válido y no tiene una cuenta, recibirá su usuario y una contraseña temporal."
+      }
+    },
+    {
+      "paso": "POST /api/auth/login (clave fijada en BD local: sin SMTP no llega la temporal)",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-ee92-7f6b-919f-b75082d1a27a",
+        "nombre": "Katherine Prueba",
+        "correo": "registro.000749@prueba.local",
+        "rol": "usuario",
+        "rol_nombre": "Usuario",
+        "es_administrativo": false,
+        "debe_cambiar_clave": false,
+        "modulos": [
+          {
+            "codigo": "incidencias",
+            "nombre": "Incidencias",
+            "icono": "incidencia",
+            "padre": null,
+            "posicion": 10
+          }
+        ]
+      }
+    },
+    {
+      "paso": "GET /api/auth/yo con sesión",
+      "http": 200,
+      "respuesta": {
+        "id": "01a2bf1f-ee92-7f6b-919f-b75082d1a27a",
+        "nombre": "Katherine Prueba",
+        "correo": "registro.000749@prueba.local",
+        "rol": "usuario",
+        "rol_nombre": "Usuario",
+        "es_administrativo": false,
+        "debe_cambiar_clave": false,
+        "modulos": [
+          {
+            "codigo": "incidencias",
+            "nombre": "Incidencias",
+            "icono": "incidencia",
+            "padre": null,
+            "posicion": 10
+          }
+        ]
+      }
+    },
+    {
+      "paso": "POST /api/auth/cierre",
+      "http": 204
+    },
+    {
+      "paso": "POST /api/auth/refresco tras cerrar",
+      "http": 401,
+      "respuesta": {
+        "title": "Debe iniciar sesión.",
+        "status": 401,
+        "detail": "Cierre de sesión",
+        "codigo": "SESION_CERRADA",
+        "traza_id": "01a2bf1f-ef61-7677-8ff8-4024b0df8d72"
+      }
+    },
+    {
+      "paso": "GET /api/auth/yo sin sesión",
+      "http": 401,
+      "respuesta": {
+        "title": "Debe iniciar sesión.",
+        "status": 401,
+        "codigo": "NO_AUTENTICADO",
+        "traza_id": "01a2bf1f-ef78-7902-b514-e4fd20c34eab"
+      }
+    }
+  ]
+}

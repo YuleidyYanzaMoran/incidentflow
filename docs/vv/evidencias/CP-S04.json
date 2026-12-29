@@ -1,0 +1,80 @@
+{
+  "caso": "CP-S04",
+  "fecha_ejecucion": "2026-12-29T00:07:51.294707+00:00",
+  "ambiente": "TEST local: backend .NET (develop 204fa90) + PostgreSQL 16 local, vía API",
+  "veredicto": "Pasa",
+  "nota": "Cada filtro devuelve solo lo que cumple el criterio; sin filtros vuelve el listado completo.",
+  "pasos": [
+    {
+      "paso": "GET /api/incidencias?prioridad=alta",
+      "http": 200,
+      "cantidad": 4,
+      "titulos": [
+        "Actualización de antivirus",
+        "VPN no conecta",
+        "Falla de red en laboratorio",
+        "Correo institucional no envía"
+      ],
+      "cumple_criterio": true
+    },
+    {
+      "paso": "GET /api/incidencias?estado=pendiente",
+      "http": 200,
+      "cantidad": 6,
+      "titulos": [
+        "Teclado sin respuesta",
+        "Actualización de antivirus",
+        "Servidor de archivos lento",
+        "Mouse dañado",
+        "Impresora sin tóner",
+        "Correo institucional no envía"
+      ],
+      "cumple_criterio": true
+    },
+    {
+      "paso": "GET /api/incidencias?responsable_id=01a2bf1f-ec15-7a60-953e-01001b913a73",
+      "http": 200,
+      "cantidad": 2,
+      "titulos": [
+        "VPN no conecta",
+        "Falla de red en laboratorio"
+      ],
+      "cumple_criterio": true
+    },
+    {
+      "paso": "GET /api/incidencias?texto=VPN",
+      "http": 200,
+      "cantidad": 1,
+      "titulos": [
+        "VPN no conecta"
+      ],
+      "cumple_criterio": true
+    },
+    {
+      "paso": "GET /api/incidencias?prioridad=alta&estado=pendiente",
+      "http": 200,
+      "cantidad": 2,
+      "titulos": [
+        "Actualización de antivirus",
+        "Correo institucional no envía"
+      ],
+      "cumple_criterio": true
+    },
+    {
+      "paso": "GET /api/incidencias?tamano=50",
+      "http": 200,
+      "cantidad": 8,
+      "titulos": [
+        "Teclado sin respuesta",
+        "Actualización de antivirus",
+        "Servidor de archivos lento",
+        "Mouse dañado",
+        "VPN no conecta",
+        "Impresora sin tóner",
+        "Falla de red en laboratorio",
+        "Correo institucional no envía"
+      ],
+      "cumple_criterio": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+== Monitoreo de IncidentFlow (dev) — 2026-12-26 00:12:12 ==
+
+-- Servicios --
+NAME                          IMAGE                                                                     COMMAND                  SERVICE    CREATED       STATUS                 PORTS
+incidentflow-dev-backend-1    incidentflow-dev-backend                                                  "sh -c 'exec dotnet …"   backend    7 hours ago   Up 7 hours (healthy)   127.0.0.1:18080->8080/tcp
+incidentflow-dev-db-1         postgres:17-alpine                                                        "docker-entrypoint.s…"   db         7 hours ago   Up 7 hours (healthy)   127.0.0.1:15432->5432/tcp
+incidentflow-dev-frontend-1   sha256:0deccebdedc1f914b9defaa04bfb644d80e627c2644df12ebe31f0701236527f   "docker-entrypoint.s…"   frontend   7 hours ago   Up 7 hours (healthy)   3000/tcp
+incidentflow-dev-nginx-1      nginx:stable-alpine                                                       "/docker-entrypoint.…"   nginx      7 hours ago   Up 7 hours             0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 0.0.0.0:8443->443/tcp, [::]:8443->443/tcp
+
+-- /health: 5 mediciones --
+medición 1: HTTP 200 en 0.040584 s
+medición 2: HTTP 200 en 0.024485 s
+medición 3: HTTP 200 en 0.025454 s
+medición 4: HTTP 200 en 0.025574 s
+medición 5: HTTP 200 en 0.025968 s
+
+-- Respuesta de /health --
+{"status":"ok"}
+
+-- Uso de recursos --
+NAME                          CPU %     MEM USAGE / LIMIT
+incidentflow-dev-backend-1    0.34%     120.9MiB / 7.461GiB
+incidentflow-dev-db-1         0.09%     64.02MiB / 7.461GiB
+incidentflow-dev-frontend-1   0.00%     86.86MiB / 7.461GiB
+incidentflow-dev-nginx-1      0.00%     16.81MiB / 7.461GiB
+
+-- Peticiones atendidas por Nginx, según el código HTTP --
+      8 " 200 
+
+-- Errores y advertencias recientes del backend (últimas 300 líneas) --
+backend-1  | warn: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]
+backend-1  |       Storing keys in a directory '/home/app/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning
+backend-1  | warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+backend-1  | warn: Microsoft.AspNetCore.Hosting.Diagnostics[15]
+
+[ OK ]   Reporte guardado en reports/monitoreo-dev-20261226-001212.txt

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../IncidentFlow.Domain/IncidentFlow.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -5,7 +5,8 @@
 export MSYS_NO_PATHCONV=1
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$ROOT_DIR"   # a partir de aquí todas las rutas son relativas a la raíz del repositorio
+cd "$ROOT_DIR" || exit 1   # a partir de aquí todas las rutas son relativas a la raíz del repositorio
+# shellcheck disable=SC2034  # se usa en setup.sh y run.sh, que cargan este archivo
 CERT_DIR="docker/nginx/certs"
 
 info() { printf '[INFO]   %s\n' "$*"; }
@@ -57,9 +58,10 @@ load_env() {
 # Ejecuta docker compose con los archivos del ambiente actual.
 compose_run() {
   local files=(-f compose.yaml -f "compose.$ENV_NAME.yaml")
-  if [ "${APP_SOURCE:-skeleton}" = "skeleton" ]; then
-    files+=(-f compose.skeleton.yaml)
-  fi
+  case "${APP_SOURCE:-skeleton}" in
+    skeleton) files+=(-f compose.skeleton.yaml) ;;
+    backend)  files+=(-f compose.skeleton-frontend.yaml) ;;
+  esac
   "${COMPOSE[@]}" --env-file "$ENV_FILE" -p "incidentflow-$ENV_NAME" "${files[@]}" "$@"
 }
 

@@ -1,0 +1,3 @@
+# Los compilados locales no deben entrar en la imagen.
+**/bin/
+**/obj/
