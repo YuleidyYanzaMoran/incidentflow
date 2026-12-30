@@ -1,6 +1,6 @@
 # Resultados de ejecución — Parte de Katherine (V&V)
 
-Fecha: 28 de diciembre de 2026. Responsable: Katherine.
+Casos ejecutados el 28 de diciembre de 2026; corrida oficial de JMeter el 29 de diciembre de 2026. Responsable: Katherine.
 
 ## Ambiente de ejecución
 Ambiente TEST local: backend ASP.NET Core de la rama develop (commit 204fa90)
@@ -79,34 +79,34 @@ y EstadoApi_PersisteResolucionYReapertura (estados, reapertura y panel básico).
 Cobertura: pendiente, Marco debe reportar el porcentaje; no se inventa un
 número. Falta fusionar el PR #36 a develop.
 
-## Rendimiento (carga y estrés)
-JMeter 5.6.3 se instaló, pero en la máquina de ejecución las lecturas TCP de
-Java se reseteaban (Connection reset incluso contra /health), así que JMeter
-no pudo medir. La medición se hizo con un equivalente en Python con los mismos
-parámetros del .jmx: GET /api/incidencias con cookie de sesión, pausa de 1 s
-entre consultas, rampa igual al número de usuarios y 3 minutos por nivel
-(humo: 1 usuario, 30 s). **Estos números no son de JMeter**; la corrida oficial
-con el .jmx ya corregido a cookie de sesión queda pendiente en el ambiente del
-equipo.
+## Rendimiento (carga y estrés) con Apache JMeter
+La corrida oficial se ejecutó con Apache JMeter el 29 de diciembre de 2026 en
+la PC de Katherine, contra el ambiente TEST levantado con Docker
+(https://localhost:9443, Nginx con HTTPS): GET /api/incidencias con cookie de
+sesión, pausa de 1 s entre consultas, rampa igual al número de usuarios y
+3 minutos por nivel (humo: 1 usuario, 30 solicitudes). Evidencia: los cinco
+archivos .jtl y el reporte HTML de carga en tests/performance/.
 
 | Prueba | Usuarios | Muestras | Media (ms) | p95 (ms) | Máximo (ms) | Throughput (req/s) | % errores | p95 < 2000 ms |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Humo | 1 | 30 | 9.6 | 53.3 | 56.5 | 0.99 | 0.0 | Sí |
-| Carga | 20 | 3410 | 4.7 | 10.1 | 116.5 | 18.86 | 0.0 | Sí |
-| Estrés nivel 1 | 20 | 3410 | 4.3 | 7.8 | 57.8 | 18.86 | 0.0 | Sí |
-| Estrés nivel 2 | 40 | 6420 | 4.0 | 7.8 | 125.7 | 35.53 | 0.0 | Sí |
-| Estrés nivel 3 | 60 | 9030 | 3.7 | 9.1 | 73.0 | 49.99 | 0.0 | Sí |
+| Humo | 1 | 30 | 47.7 | 40 | 857 | 0.98 | 0 | Sí |
+| Carga | 20 | 3329 | 12.9 | 18 | 434 | 18.69 | 0 | Sí |
+| Estrés nivel 1 | 20 | 3336 | 13.4 | 22 | 457 | 18.65 | 0 | Sí |
+| Estrés nivel 2 | 40 | 6679 | 6.4 | 7 | 254 | 37.33 | 0 | Sí |
+| Estrés nivel 3 | 60 | 10010 | 6.5 | 8 | 241 | 55.94 | 0 | Sí |
 
-Interpretación: con 20 usuarios el p95 queda muy por debajo de los 2000 ms de
-RNF02 y no aparecen errores; el throughput crece con los usuarios porque cada
-uno consulta una vez por segundo. No se observó punto de degradación hasta 60
-usuarios en este ambiente local (backend y base en la misma máquina, sin
-Nginx ni HTTPS): el resultado oficial debe confirmarse con JMeter contra el
-ambiente TEST del equipo con Docker.
+Interpretación: RNF02 se cumple. Con 20 usuarios durante 3 minutos el p95 fue
+de 18 ms, muy por debajo de los 2000 ms exigidos, sin errores; el throughput
+crece con los usuarios porque cada uno consulta una vez por segundo. No se
+observó punto de degradación hasta 60 usuarios (p95 de 8 ms, 0 % de errores).
+La medición previa del 28/12/2026 con un equivalente en Python (JMeter no
+podía medir en aquella máquina porque las lecturas TCP de Java se reseteaban)
+quedó confirmada por esta corrida oficial; los números vigentes son los de
+JMeter de la tabla.
 
 ## Defectos
 DEF-01 (main sin el sistema) y DEF-02 (suite de Marco en el PR #36 sin
-fusionar, cobertura sin reportar y 4 casos sin cobertura) siguen abiertos. DEF-03 quedó resuelto localmente para esta
-ejecución. Nuevos: DEF-04 (sesión solo por cookie y clave temporal solo por
+fusionar, cobertura sin reportar y 4 casos sin cobertura) siguen abiertos. DEF-03 quedó resuelto localmente (TEST con Docker usado el 29/12/2026;
+sigue faltando documentar un usuario de prueba semilla del equipo). Nuevos: DEF-04 (sesión solo por cookie y clave temporal solo por
 correo) y DEF-05 (el rol usuario no puede asignar ni cambiar estados). Detalle
 en `registro-defectos.md`.

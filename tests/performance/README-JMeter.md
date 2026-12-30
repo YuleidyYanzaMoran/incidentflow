@@ -6,6 +6,7 @@ Responsable: Katherine.
 ## Qué contiene
 | Grupo | Usuarios | Duración | Estado inicial |
 |---|---:|---:|---|
+| Humo | 1 | 30 solicitudes | Desactivado |
 | Carga | 20 | 3 minutos | Activado |
 | Estrés nivel 1 | 20 | 3 minutos | Desactivado |
 | Estrés nivel 2 | 40 | 3 minutos | Desactivado |
@@ -48,12 +49,30 @@ mucha memoria.
 - Si hay errores 401/403, el problema es la cookie de sesión, no el rendimiento:
   corregir y repetir la corrida; no reportar esa corrida como resultado.
 
-## Ejecución del 28/12/2026 (ambiente TEST local)
-Los 12 casos funcionales y negativos de Katherine se ejecutaron vía API contra el
-backend de develop con PostgreSQL local (12 aprobados; ver
-`docs/vv/resultados-ejecucion.md`). La medición de carga y estrés se hizo con un
-equivalente en Python con los mismos parámetros de este .jmx (usuarios, rampa,
-3 minutos, pausa de 1 s), porque en la máquina de ejecución las lecturas TCP de
-Java se reseteaban y JMeter no lograba medir. Esos números no son de JMeter:
-la corrida oficial con JMeter queda pendiente en el ambiente del equipo, con
-este mismo archivo ya corregido a cookie de sesión.
+## Ejecución oficial del 29/12/2026 (PC de Katherine, TEST con Docker)
+La corrida oficial se ejecutó con Apache JMeter el 29 de diciembre de 2026 en la
+PC de Katherine, contra el ambiente TEST levantado con Docker
+(https://localhost:9443, Nginx con HTTPS y certificado autofirmado importado a
+un truststore). Cada escenario consultó GET /api/incidencias con la cookie de
+sesión de un usuario de prueba creado localmente, pausa de 1 s entre consultas
+y rampa igual al número de usuarios; 3 minutos por nivel y 30 solicitudes en
+humo. Resultados (evidencia: los cinco archivos .jtl de esta carpeta y el
+reporte HTML reporte-carga20/):
+
+| Prueba | Usuarios | Muestras | Media (ms) | p95 (ms) | Máximo (ms) | Throughput (req/s) | % errores |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Humo | 1 | 30 | 47.7 | 40 | 857 | 0.98 | 0 |
+| Carga | 20 | 3329 | 12.9 | 18 | 434 | 18.69 | 0 |
+| Estrés nivel 1 | 20 | 3336 | 13.4 | 22 | 457 | 18.65 | 0 |
+| Estrés nivel 2 | 40 | 6679 | 6.4 | 7 | 254 | 37.33 | 0 |
+| Estrés nivel 3 | 60 | 10010 | 6.5 | 8 | 241 | 55.94 | 0 |
+
+RNF02 se cumple: en carga, con 20 usuarios durante 3 minutos, el p95 fue de
+18 ms, muy por debajo de los 2000 ms exigidos, sin errores. No se observó
+punto de degradación hasta 60 usuarios. Los 12 casos funcionales y negativos
+de Katherine se habían ejecutado el 28/12/2026 vía API (12 aprobados; ver
+docs/vv/resultados-ejecucion.md). Ese día la carga se midió además con un
+equivalente en Python, porque en la máquina de ejecución de entonces las
+lecturas TCP de Java se reseteaban y JMeter no lograba medir; esa medición
+previa quedó confirmada por esta corrida oficial, cuyos números son los
+vigentes.
